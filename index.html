@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Daily Checklist</title>
+  <title>Command Centre</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -20,7 +21,6 @@
       margin: 0;
       padding: 0;
     }
-    /* Hide number input arrows for clean mobile UI */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -29,7 +29,6 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
-    /* Style native time picker icon for dark mode */
     input[type="time"]::-webkit-calendar-picker-indicator {
       filter: invert(0.8);
       cursor: pointer;
@@ -37,21 +36,38 @@
   </style>
 </head>
 <body class="min-h-screen bg-[#0f1115] text-[#f3f4f6] pb-12 selection:bg-[#3b82f6] selection:text-white">
-  <!-- Main Mobile-First Centered Container -->
-  <div class="max-w-lg mx-auto px-4 pt-4">
+  <!-- Main Responsive Container -->
+  <div class="max-w-lg lg:max-w-6xl mx-auto px-4 lg:px-6 pt-4">
     
-    <!-- Sticky Header with Title, Active Date Subtitle & Compact Top-Right Copy Button -->
-    <header class="sticky top-0 z-20 bg-[#0f1115]/95 backdrop-blur-md pb-3 pt-1 border-b border-[#2a2f3d]/70 mb-4">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <h1 class="text-xl font-extrabold tracking-tight text-white">Daily Checklist</h1>
+    <!-- Sticky Header: Command Centre + Live Lena Countdown + MON-SUN Switcher + Copy -->
+    <header class="sticky top-0 z-20 bg-[#0f1115]/95 backdrop-blur-md pb-3 pt-1 lg:py-3 border-b border-[#2a2f3d]/70 mb-5">
+      <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:gap-5">
+        <div class="shrink-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-white">Command Centre</h1>
+            <span
+              id="lenaCountdownBadge"
+              class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span>
+              <span id="lenaCountdownText">25 Weeks to Lena Arrives</span>
+            </span>
+          </div>
           <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5">Saturday, Dec 5 • Week Overview</p>
         </div>
+
+        <!-- MON - SUN Day Switcher Bar -->
+        <nav
+          aria-label="Days of the week"
+          class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-md grid grid-cols-7 gap-1.5"
+          id="dayTabs"
+        ></nav>
+
         <button
           id="copyBtn"
           type="button"
           onclick="copySummary()"
-          class="flex items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150 shrink-0"
+          class="order-2 lg:order-3 flex items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150 shrink-0"
           aria-label="Copy daily summary"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -61,360 +77,487 @@
           <span id="copyBtnText">Copy</span>
         </button>
       </div>
-
-      <!-- MON - SUN Day Switcher Bar -->
-      <nav aria-label="Days of the week" class="grid grid-cols-7 gap-1.5 mt-3" id="dayTabs"></nav>
     </header>
 
-    <!-- Daily Progress Bar -->
-    <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-3.5 mb-4">
-      <div class="flex items-center justify-between text-xs font-semibold mb-2">
-        <span class="text-[#9ca3af] uppercase tracking-wider">Daily Completion</span>
-        <div class="flex items-center gap-2.5">
-          <span id="progressLabel" class="text-white font-bold">0 / 12 Completed</span>
-          <span id="progressPercent" class="text-[#3b82f6] font-bold">0%</span>
-          <button
-            id="editHabitsBtn"
-            type="button"
-            onclick="toggleEditHabitsMode()"
-            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all"
-          >
-            Edit
-          </button>
-        </div>
-      </div>
-      <div class="w-full h-2 bg-[#0f1115] rounded-full overflow-hidden border border-[#2a2f3d]/60">
-        <div
-          id="progressBar"
-          class="h-full bg-gradient-to-r from-[#3b82f6] to-[#10b981] rounded-full transition-all duration-300"
-          style="width: 0%"
-        ></div>
-      </div>
-    </section>
+    <!-- Primary Workspace: Symmetrical Two Top Columns + Full-Width Weekly Timeline Roadmap -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      
+      <!-- Left Column (6/12 on Desktop): Daily Completion + Boxed Chronological Habit Checklist -->
+      <div class="lg:col-span-6 flex flex-col gap-3.5">
+        <!-- Daily Progress Bar -->
+        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-xs font-semibold mb-2">
+            <span class="text-[#9ca3af] uppercase tracking-wider">Daily Completion</span>
+            <div class="flex items-center gap-2.5">
+              <span id="progressLabel" class="text-white font-bold">0 / 12 Completed</span>
+              <span id="progressPercent" class="text-[#3b82f6] font-bold">0%</span>
+              <button
+                id="editHabitsBtn"
+                type="button"
+                onclick="toggleEditHabitsMode()"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all"
+              >
+                Edit
+              </button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-[#0f1115] rounded-full overflow-hidden border border-[#2a2f3d]/60">
+            <div
+              id="progressBar"
+              class="h-full bg-gradient-to-r from-[#3b82f6] to-[#10b981] rounded-full transition-all duration-300"
+              style="width: 0%"
+            ></div>
+          </div>
+        </section>
 
-    <!-- Chronological Habit Checklist & Sleep Time Boxes -->
-    <main>
-      <div id="habitList" class="space-y-2.5" role="list"></div>
+        <!-- Outer Card Box Wrapping All Daily Habit Boxes -->
+        <main class="flex-1 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white uppercase tracking-wider">Daily Routine &amp; Habits</h2>
+              <p class="text-[11px] text-[#9ca3af] mt-0.5">Chronological check-ins &amp; sleep anchors</p>
+            </div>
+          </div>
 
-      <!-- Add New Daily Habit Panel (Visible in Edit Mode) -->
-      <div id="addHabitPanel" class="hidden mt-3 bg-[#181b22] border border-[#3b82f6]/40 rounded-2xl p-3.5">
-        <span class="block text-xs font-bold text-white uppercase tracking-wider mb-2">Add New Daily Habit</span>
-        <div class="flex gap-2 mb-2">
-          <input
-            id="newHabitLabelInput"
-            type="text"
-            placeholder="e.g. Stretch 15 mins, Cold shower..."
-            onkeydown="if(event.key==='Enter') addNewHabit()"
-            class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
-          />
-          <button
-            type="button"
-            onclick="addNewHabit()"
-            class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
-          >
-            + Add
-          </button>
-        </div>
-        <div class="flex items-center gap-4 text-[11px] text-[#9ca3af]">
-          <label class="flex items-center gap-1.5 cursor-pointer">
-            <input id="newHabitOptional" type="checkbox" class="rounded bg-[#0f1115] border-[#2a2f3d] text-[#3b82f6]" />
-            <span>Optional / Unscheduled</span>
-          </label>
-        </div>
-        <div class="mt-2.5">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Active Days</span>
+          <div id="habitList" class="flex flex-col gap-2" role="list"></div>
+
+          <!-- Add New Daily Habit Panel (Visible in Edit Mode) -->
+          <div id="addHabitPanel" class="hidden mt-3 bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl p-3.5">
+            <span class="block text-xs font-bold text-white uppercase tracking-wider mb-2">Add New Daily Habit</span>
+            <div class="flex gap-2 mb-2">
+              <input
+                id="newHabitLabelInput"
+                type="text"
+                placeholder="e.g. Stretch 15 mins, Cold shower..."
+                onkeydown="if(event.key==='Enter') addNewHabit()"
+                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+              />
+              <button
+                type="button"
+                onclick="addNewHabit()"
+                class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+              >
+                + Add
+              </button>
+            </div>
+            <div class="flex items-center gap-4 text-[11px] text-[#9ca3af]">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="newHabitOptional" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d] text-[#3b82f6]" />
+                <span>Optional / Unscheduled</span>
+              </label>
+            </div>
+            <div class="mt-2.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Active Days</span>
+                <button
+                  type="button"
+                  onclick="toggleAllNewHabitDays()"
+                  class="text-[10px] font-bold text-[#3b82f6] hover:underline"
+                >
+                  Toggle All
+                </button>
+              </div>
+              <div id="newHabitDaysGrid" class="grid grid-cols-7 gap-1"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <!-- Right Column (6/12 on Desktop): Symmetrical Stacked Cards (To-Do's, Weekly Cash Flow, Body & MyNetDiary) -->
+      <div class="lg:col-span-6 flex flex-col justify-between gap-3.5">
+        
+        <!-- Card 1: To-Do's for the Day -->
+        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="To-Do's for the Day">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white uppercase tracking-wider">To-Do's for the Day</h2>
+              <p id="todoDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday One-Off Tasks</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="todoCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
+                0 / 0 Done
+              </span>
+              <button
+                id="editTodosBtn"
+                type="button"
+                onclick="toggleEditTodosMode()"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all"
+              >
+                Edit
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-2 mb-3">
+            <input
+              id="newTodoInput"
+              type="text"
+              placeholder="Add a task for today..."
+              onkeydown="if(event.key==='Enter') addTodo()"
+              class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+            />
             <button
               type="button"
-              onclick="toggleAllNewHabitDays()"
-              class="text-[10px] font-bold text-[#3b82f6] hover:underline"
+              onclick="addTodo()"
+              class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
             >
-              Toggle All
+              Add
             </button>
           </div>
-          <div id="newHabitDaysGrid" class="grid grid-cols-7 gap-1"></div>
-        </div>
-      </div>
-    </main>
 
-    <!-- New Section: To-Do's for the Day (One-off tasks specific to selected day) -->
-    <section class="mt-6 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="To-Do's for the Day">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h2 class="text-sm font-bold text-white uppercase tracking-wider">To-Do's for the Day</h2>
-          <p id="todoDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday One-Off Tasks</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="todoCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
-            0 / 0 Done
-          </span>
-          <button
-            id="editTodosBtn"
-            type="button"
-            onclick="toggleEditTodosMode()"
-            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all"
-          >
-            Edit
-          </button>
-        </div>
-      </div>
+          <div id="todoList" class="space-y-2"></div>
+        </section>
 
-      <div class="flex gap-2 mb-3">
-        <input
-          id="newTodoInput"
-          type="text"
-          placeholder="Add a task for today..."
-          onkeydown="if(event.key==='Enter') addTodo()"
-          class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
-        />
-        <button
-          type="button"
-          onclick="addTodo()"
-          class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
-        >
-          Add
-        </button>
-      </div>
-
-      <div id="todoList" class="space-y-2"></div>
-    </section>
-
-    <!-- Card 1: Weekly Cash Flow Tracker (Adjustable Bankwest Savings + Daily Spend/Income vs $200/wk Budget) -->
-    <section class="mt-4 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Weekly Cash Flow Tracker">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
-          <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
-        </div>
-        <span id="weeklyNetBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
-          +$180.60 Net
-        </span>
-      </div>
-
-      <!-- Editable Bankwest Savings Balance Bar -->
-      <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-3">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <label for="bankwestBalanceInput" class="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">
-              Bankwest Savings Balance (5.50% p.a.)
-            </label>
-            <span id="dailyInterestSub" class="block text-[11px] font-semibold text-[#10b981] mt-0.5">
-              $25.80/day • $180.60/wk
+        <!-- Card 2: Weekly Cash Flow Tracker -->
+        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Weekly Cash Flow Tracker">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
+              <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
+            </div>
+            <span id="weeklyNetBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
+              +$180.60 Net
             </span>
           </div>
-          <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#10b981] rounded-xl px-3 py-1.5 w-36 shrink-0">
-            <span class="text-xs font-bold text-[#10b981] mr-1">$</span>
-            <input
-              id="bankwestBalanceInput"
-              type="number"
-              step="0.01"
-              inputmode="decimal"
-              aria-label="Bankwest Savings Balance"
-              onchange="updateBankwestBalance(this.value)"
-              class="w-full bg-transparent text-sm font-extrabold text-white text-right tabular-nums focus:outline-none"
-            />
+
+          <!-- Editable Bankwest Savings Balance Bar -->
+          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <label for="bankwestBalanceInput" class="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">
+                  Bankwest Savings Balance (5.50% p.a.)
+                </label>
+                <span id="dailyInterestSub" class="block text-[11px] font-semibold text-[#10b981] mt-0.5">
+                  $25.80/day • $180.60/wk
+                </span>
+              </div>
+              <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#10b981] rounded-xl px-3 py-1.5 w-36 shrink-0">
+                <span class="text-xs font-bold text-[#10b981] mr-1">$</span>
+                <input
+                  id="bankwestBalanceInput"
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  aria-label="Bankwest Savings Balance"
+                  onchange="updateBankwestBalance(this.value)"
+                  class="w-full bg-transparent text-sm font-extrabold text-white text-right tabular-nums focus:outline-none"
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Summary Row: Weekly Interest, Weekly Spend vs Budget, Other Income -->
-      <div class="grid grid-cols-3 gap-2 mb-3.5">
-        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Interest/Wk</span>
-          <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$180.60</div>
-          <span id="dailyInterestCardSub" class="block text-[10px] text-[#9ca3af] mt-0.5">$25.80/day</span>
-        </div>
+          <!-- Summary Row: Weekly Interest, Weekly Spend vs Budget, Other Income -->
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Interest/Wk</span>
+              <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$180.60</div>
+              <span id="dailyInterestCardSub" class="block text-[10px] text-[#9ca3af] mt-0.5">$25.80/day</span>
+            </div>
 
-        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
-          <div id="weeklySpendTotal" class="text-sm font-extrabold text-white mt-1 tabular-nums">$0.00</div>
-          <span id="weeklyBudgetSub" class="block text-[10px] text-[#9ca3af] mt-0.5">of $200 budget</span>
-        </div>
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
+              <div id="weeklySpendTotal" class="text-sm font-extrabold text-white mt-1 tabular-nums">$0.00</div>
+              <span id="weeklyBudgetSub" class="block text-[10px] text-[#9ca3af] mt-0.5">of $200 budget</span>
+            </div>
 
-        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Other Inc</span>
-          <div id="weeklyOtherIncomeTotal" class="text-sm font-extrabold text-[#3b82f6] mt-1 tabular-nums">$0.00</div>
-          <span class="block text-[10px] text-[#9ca3af] mt-0.5">Work / Inv</span>
-        </div>
-      </div>
-
-      <!-- Quick Daily Transaction Entry for Selected Day -->
-      <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
-        <div class="flex items-center justify-between mb-2">
-          <span id="txDayHeader" class="text-xs font-bold text-[#f3f4f6]">Saturday Entries</span>
-          <span id="txDayNet" class="text-[11px] font-semibold text-[#9ca3af]">$0.00 today</span>
-        </div>
-
-        <div class="flex gap-1.5 mb-2">
-          <button
-            id="txTypeSpendBtn"
-            type="button"
-            onclick="setTxType('spend')"
-            class="flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]"
-          >
-            − Spend
-          </button>
-          <button
-            id="txTypeIncomeBtn"
-            type="button"
-            onclick="setTxType('income')"
-            class="flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]"
-          >
-            + Income
-          </button>
-        </div>
-
-        <div class="flex gap-2">
-          <input
-            id="txNoteInput"
-            type="text"
-            placeholder="Groceries, fuel, work..."
-            class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
-          />
-          <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#3b82f6] rounded-xl px-2.5 w-24 shrink-0">
-            <span class="text-xs font-bold text-[#9ca3af] mr-1">$</span>
-            <input
-              id="txAmountInput"
-              type="number"
-              step="0.01"
-              inputmode="decimal"
-              placeholder="0.00"
-              onkeydown="if(event.key==='Enter') addTransaction()"
-              class="w-full bg-transparent text-xs font-bold text-white focus:outline-none"
-            />
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Other Inc</span>
+              <div id="weeklyOtherIncomeTotal" class="text-sm font-extrabold text-[#3b82f6] mt-1 tabular-nums">$0.00</div>
+              <span class="block text-[10px] text-[#9ca3af] mt-0.5">Work / Inv</span>
+            </div>
           </div>
-          <button
-            type="button"
-            onclick="addTransaction()"
-            class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
-          >
-            Add
-          </button>
-        </div>
 
-        <!-- Logged Transactions List for Selected Day -->
-        <div id="txList" class="mt-2.5 space-y-1.5"></div>
-      </div>
-    </section>
+          <!-- Quick Daily Transaction Entry for Selected Day -->
+          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span id="txDayHeader" class="text-xs font-bold text-[#f3f4f6]">Saturday Entries</span>
+              <span id="txDayNet" class="text-[11px] font-semibold text-[#9ca3af]">$0.00 today</span>
+            </div>
 
-    <!-- Card 2: Body & MyNetDiary Tracker (Thumb Steppers for Weight + Screenshot Upload) -->
-    <section class="mt-4 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Body and MyNetDiary Tracker">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body &amp; MyNetDiary</h2>
-          <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday Weigh-In &amp; Calorie Log</p>
-        </div>
-        <span id="weightDeltaBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
-          Not logged
-        </span>
-      </div>
+            <div class="flex gap-1.5 mb-2">
+              <button
+                id="txTypeSpendBtn"
+                type="button"
+                onclick="setTxType('spend')"
+                class="flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]"
+              >
+                − Spend
+              </button>
+              <button
+                id="txTypeIncomeBtn"
+                type="button"
+                onclick="setTxType('income')"
+                class="flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]"
+              >
+                + Income
+              </button>
+            </div>
 
-      <!-- Forecast vs Actual Weight Thumb Steppers (0.1 kg increments, no decimal keyboard bug) -->
-      <div class="grid grid-cols-2 gap-2.5 mb-3">
-        <!-- Forecast Weight -->
-        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Forecast Wt</span>
-            <span class="text-[10px] font-semibold text-[#6b7280]">Target</span>
+            <div class="flex gap-2">
+              <input
+                id="txNoteInput"
+                type="text"
+                placeholder="Groceries, fuel, work..."
+                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+              />
+              <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#3b82f6] rounded-xl px-2.5 w-24 shrink-0">
+                <span class="text-xs font-bold text-[#9ca3af] mr-1">$</span>
+                <input
+                  id="txAmountInput"
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  placeholder="0.00"
+                  onkeydown="if(event.key==='Enter') addTransaction()"
+                  class="w-full bg-transparent text-xs font-bold text-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onclick="addTransaction()"
+                class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+              >
+                Add
+              </button>
+            </div>
+
+            <!-- Logged Transactions List for Selected Day -->
+            <div id="txList" class="mt-2.5 space-y-1.5"></div>
           </div>
-          <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
-            <button
-              type="button"
-              onclick="stepForecastWeight(-0.1)"
-              aria-label="Decrease forecast weight"
-              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-            >
-              −
-            </button>
-            <span id="forecastWeightDisplay" class="text-sm font-extrabold text-white tabular-nums">93.0 kg</span>
-            <button
-              type="button"
-              onclick="stepForecastWeight(0.1)"
-              aria-label="Increase forecast weight"
-              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-            >
-              +
-            </button>
-          </div>
-        </div>
+        </section>
 
-        <!-- Daily Actual Weight -->
-        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Actual Wt</span>
-            <button
-              id="clearActualWeightBtn"
-              type="button"
-              onclick="clearActualWeight()"
-              class="hidden text-[10px] font-semibold text-[#9ca3af] hover:text-white underline"
-            >
-              Clear
-            </button>
-          </div>
-          <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
-            <button
-              type="button"
-              onclick="stepActualWeight(-0.1)"
-              aria-label="Decrease actual weight"
-              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-            >
-              −
-            </button>
-            <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#9ca3af] tabular-nums">— kg</span>
-            <button
-              type="button"
-              onclick="stepActualWeight(0.1)"
-              aria-label="Increase actual weight"
-              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-            >
-              +
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MyNetDiary Daily Screenshot Import Box -->
-      <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
-        <div class="flex items-center justify-between">
+        <!-- Card 3: Body & MyNetDiary Tracker -->
+        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 flex-1 flex flex-col justify-between" aria-label="Body and MyNetDiary Tracker">
           <div>
-            <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
-            <p class="text-[10px] text-[#9ca3af] mt-0.5">Calories &amp; macros captured from your daily screenshot</p>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body &amp; MyNetDiary</h2>
+                <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday Weigh-In &amp; Calorie Log</p>
+              </div>
+              <span id="weightDeltaBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
+                Not logged
+              </span>
+            </div>
+
+            <!-- Forecast vs Actual Weight Thumb Steppers -->
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+              <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Forecast Wt</span>
+                  <span class="text-[10px] font-semibold text-[#6b7280]">Target</span>
+                </div>
+                <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
+                  <button
+                    type="button"
+                    onclick="stepForecastWeight(-0.1)"
+                    aria-label="Decrease forecast weight"
+                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+                  >
+                    −
+                  </button>
+                  <span id="forecastWeightDisplay" class="text-sm font-extrabold text-white tabular-nums">93.0 kg</span>
+                  <button
+                    type="button"
+                    onclick="stepForecastWeight(0.1)"
+                    aria-label="Increase forecast weight"
+                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <!-- Daily Actual Weight -->
+              <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Actual Wt</span>
+                  <button
+                    id="clearActualWeightBtn"
+                    type="button"
+                    onclick="clearActualWeight()"
+                    class="hidden text-[10px] font-semibold text-[#9ca3af] hover:text-white underline"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
+                  <button
+                    type="button"
+                    onclick="stepActualWeight(-0.1)"
+                    aria-label="Decrease actual weight"
+                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+                  >
+                    −
+                  </button>
+                  <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#9ca3af] tabular-nums">— kg</span>
+                  <button
+                    type="button"
+                    onclick="stepActualWeight(0.1)"
+                    aria-label="Increase actual weight"
+                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- MyNetDiary Daily Screenshot Import Box -->
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
+                  <p id="ocrStatusSubtitle" class="text-[10px] text-[#9ca3af] mt-0.5">Auto-reads calories, macros &amp; food items for Copy</p>
+                </div>
+                <label
+                  for="mynetdiaryInput"
+                  class="cursor-pointer bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#3b82f6] text-xs font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95"
+                >
+                  <span id="uploadLabelText">Upload</span>
+                </label>
+                <input
+                  id="mynetdiaryInput"
+                  type="file"
+                  accept="image/*"
+                  onchange="handleScreenshotUpload(event)"
+                  class="hidden"
+                />
+              </div>
+
+              <!-- OCR Progress Indicator -->
+              <div id="ocrProgressWrap" class="hidden mt-2.5 bg-[#181b22] border border-[#3b82f6]/30 rounded-lg px-3 py-2 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#3b82f6] animate-ping shrink-0"></span>
+                <span id="ocrProgressText" class="text-[11px] font-semibold text-[#93c5fd]">Scanning MyNetDiary screenshot...</span>
+              </div>
+
+              <!-- Preview Container when Screenshot is Attached -->
+              <div id="screenshotPreviewWrap" class="hidden mt-3 space-y-2.5">
+                <div class="relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
+                  <img
+                    id="screenshotPreviewImg"
+                    src=""
+                    alt="MyNetDiary daily summary screenshot"
+                    class="w-full max-h-56 object-contain mx-auto block"
+                  />
+                  <button
+                    type="button"
+                    onclick="removeScreenshot()"
+                    class="absolute top-2 right-2 bg-[#0f1115]/90 hover:bg-[#ef4444] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#2a2f3d] transition-colors"
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <!-- Extracted Macros & Food Items Summary (Editable & Included in Copy) -->
+                <div class="bg-[#181b22] border border-[#2a2f3d] rounded-xl p-2.5">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#10b981]">Extracted Macros &amp; Food Log</span>
+                    <button
+                      type="button"
+                      onclick="rescanCurrentScreenshot()"
+                      class="text-[10px] font-bold text-[#3b82f6] hover:underline"
+                    >
+                      Re-scan
+                    </button>
+                  </div>
+                  <textarea
+                    id="ocrExtractedText"
+                    rows="4"
+                    placeholder="Extracted calories, protein, carbs, fat & food items will appear here..."
+                    onchange="updateOcrText(this.value)"
+                    class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg p-2 text-[11px] leading-relaxed text-[#f3f4f6] placeholder-[#6b7280] resize-none"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
           </div>
-          <label
-            for="mynetdiaryInput"
-            class="cursor-pointer bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#3b82f6] text-xs font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95"
+        </section>
+
+      </div>
+
+      <!-- Full-Width Bottom Section (12/12 on Desktop): Ordered Weekly Timeline Roadmap -->
+      <section class="lg:col-span-12 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Weekly Timeline Roadmap">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Timeline Roadmap</h2>
+            <p class="text-[11px] text-[#9ca3af] mt-0.5">Click any week to set active countdown • Milestones, notes, paydays &amp; target weights</p>
+          </div>
+          <button
+            id="editTimelineBtn"
+            type="button"
+            onclick="toggleEditTimelineMode()"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all shrink-0"
           >
-            <span id="uploadLabelText">Upload</span>
-          </label>
-          <input
-            id="mynetdiaryInput"
-            type="file"
-            accept="image/*"
-            onchange="handleScreenshotUpload(event)"
-            class="hidden"
-          />
+            Edit
+          </button>
         </div>
 
-        <!-- Preview Container when Screenshot is Attached -->
-        <div id="screenshotPreviewWrap" class="hidden mt-3">
-          <div class="relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
-            <img
-              id="screenshotPreviewImg"
-              src=""
-              alt="MyNetDiary daily summary screenshot"
-              class="w-full max-h-64 object-contain mx-auto block"
+        <!-- Add New Timeline Week Bar (Visible in Edit Mode) -->
+        <div id="addTimelinePanel" class="hidden mb-3 bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl p-3">
+          <span class="block text-[11px] font-bold text-white uppercase tracking-wider mb-2">Add Week Row</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+            <input
+              id="newTlCalWk"
+              type="text"
+              placeholder="Cal Wk (e.g. 48)"
+              class="bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#6b7280]"
             />
-            <button
-              type="button"
-              onclick="removeScreenshot()"
-              class="absolute top-2 right-2 bg-[#0f1115]/90 hover:bg-[#ef4444] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#2a2f3d] transition-colors"
-            >
-              Remove
-            </button>
+            <input
+              id="newTlWeekLabel"
+              type="text"
+              placeholder="Countdown (e.g. Week 26)"
+              class="bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#6b7280]"
+            />
+            <input
+              id="newTlMilestone"
+              type="text"
+              placeholder="Primary Milestone"
+              class="bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#6b7280]"
+            />
+            <input
+              id="newTlTargetWt"
+              type="text"
+              placeholder="Target Wt (e.g. 94kg)"
+              class="bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#6b7280]"
+            />
           </div>
+          <button
+            type="button"
+            onclick="addTimelineRow()"
+            class="w-full bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
+          >
+            + Add Week Row
+          </button>
         </div>
-      </div>
-    </section>
+
+        <!-- Clean Ordered Full-Width Timeline Table -->
+        <div class="overflow-x-auto max-h-[380px] overflow-y-auto rounded-xl border border-[#2a2f3d]">
+          <table class="w-full table-fixed text-left border-collapse">
+            <colgroup>
+              <col class="w-14" />
+              <col class="w-28" />
+              <col class="w-1/4" />
+              <col class="w-auto" />
+              <col class="w-16" />
+              <col class="w-24" />
+              <col id="tlActionsCol" class="hidden w-24" />
+            </colgroup>
+            <thead class="sticky top-0 z-10">
+              <tr class="bg-[#0f1115] border-b border-[#2a2f3d] text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">
+                <th class="py-2.5 px-3 text-center">Wk</th>
+                <th class="py-2.5 px-3">Countdown</th>
+                <th class="py-2.5 px-3">Milestone</th>
+                <th class="py-2.5 px-3">Notes</th>
+                <th class="py-2.5 px-3 text-center">Payday</th>
+                <th class="py-2.5 px-3 text-right">Target Wt</th>
+                <th id="tlActionsHeader" class="hidden py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="timelineBody" class="divide-y divide-[#2a2f3d]/70 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Toast Notification Banner -->
@@ -440,7 +583,7 @@
         { key: 'SUN', short: 'SUN', full: 'Sunday' },
       ];
       const now = new Date();
-      const jsDay = now.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+      const jsDay = now.getDay();
       const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -454,7 +597,6 @@
       });
     })();
 
-    // Default chronological habits & time boxes (user can edit, add, or delete habits in-app)
     const DEFAULT_HABITS = [
       { id: 'wake_time', type: 'time', field: 'wakeTime', label: 'Wake Up', locked: true },
       { id: 'sun_water', label: 'Sun / Water' },
@@ -476,11 +618,40 @@
     const STORAGE_KEY = 'growth_daily_habit_checklist_v4';
     const LEGACY_STORAGE_KEYS = ['growth_daily_habit_checklist_v3', 'growth_daily_habit_checklist_v2'];
     const BASELINE_WEIGHT = 94.4;
-    const BANKWEST_RATE = 0.055; // 5.50% p.a.
+    const BANKWEST_RATE = 0.055;
 
-    // Determine initial day (defaults to current system day of week; Dec 5, 2026 is Saturday)
+    const DEFAULT_TIMELINE = [
+      { id: 'tl_1', calWk: '49', weekLabel: 'Week 25', milestone: '', note: 'Tax Return', payday: true, targetWt: '93kg', active: true },
+      { id: 'tl_2', calWk: '50', weekLabel: 'Week 24', milestone: 'Cert 4 Nutrition Begins', note: 'Piano Lesson?', payday: false, targetWt: '92kg', active: false },
+      { id: 'tl_3', calWk: '51', weekLabel: 'Week 23', milestone: '', note: '', payday: false, targetWt: '91kg', active: false },
+      { id: 'tl_4', calWk: '52', weekLabel: 'Week 22', milestone: 'Do Shifts For MJ', note: '', payday: false, targetWt: '90kg', active: false },
+      { id: 'tl_5', calWk: '53', weekLabel: 'Week 21', milestone: 'Sydney Week', note: '', payday: true, targetWt: '89kg', active: false },
+      { id: 'tl_6', calWk: '1', weekLabel: 'Week 20', milestone: '', note: '', payday: false, targetWt: '88kg', active: false },
+      { id: 'tl_7', calWk: '2', weekLabel: 'Week 19', milestone: '', note: '', payday: false, targetWt: '87kg', active: false },
+      { id: 'tl_8', calWk: '3', weekLabel: 'Week 18', milestone: '', note: '', payday: false, targetWt: '86kg', active: false },
+      { id: 'tl_9', calWk: '4', weekLabel: 'Week 17', milestone: '', note: '', payday: false, targetWt: '85kg', active: false },
+      { id: 'tl_10', calWk: '5', weekLabel: 'Week 16', milestone: '', note: '', payday: true, targetWt: '84kg', active: false },
+      { id: 'tl_11', calWk: '6', weekLabel: 'Week 15', milestone: 'Cert 3 Begins', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_12', calWk: '7', weekLabel: 'Week 14', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_13', calWk: '8', weekLabel: 'Week 13', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_14', calWk: '9', weekLabel: 'Week 12', milestone: '', note: '', payday: true, targetWt: '', active: false },
+      { id: 'tl_15', calWk: '10', weekLabel: 'Week 11', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_16', calWk: '11', weekLabel: 'Week 10', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_17', calWk: '12', weekLabel: 'Week 9', milestone: 'Cert 3 Ends', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_18', calWk: '13', weekLabel: 'Week 8', milestone: 'Cert 4 Begins', note: '', payday: true, targetWt: '', active: false },
+      { id: 'tl_19', calWk: '14', weekLabel: 'Week 7', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_20', calWk: '15', weekLabel: 'Week 6', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_21', calWk: '16', weekLabel: 'Week 5', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_22', calWk: '17', weekLabel: 'Week 4', milestone: '', note: '', payday: true, targetWt: '', active: false },
+      { id: 'tl_23', calWk: '18', weekLabel: 'Week 3', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_24', calWk: '19', weekLabel: 'Week 2', milestone: 'Cert 4 Ends', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_25', calWk: '20', weekLabel: 'Week 1', milestone: '', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_26', calWk: '21', weekLabel: 'Week 0', milestone: 'Lena Arrives', note: '', payday: false, targetWt: '', active: false },
+      { id: 'tl_27', calWk: '22', weekLabel: '', milestone: '', note: '', payday: true, targetWt: '', active: false },
+    ];
+
     function getTodayDayKey() {
-      const jsDay = new Date().getDay(); // 0 = SUN, 1 = MON ... 5 = FRI, 6 = SAT
+      const jsDay = new Date().getDay();
       const map = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
       return map[jsDay] || 'SAT';
     }
@@ -495,7 +666,6 @@
       };
     }
 
-    // Initialize default state (preserving Friday's checked 'Study 5 HRS' and $171,222.23 Bankwest balance)
     function getDefaultState() {
       return {
         habits: DEFAULT_HABITS.map((h) => ({ ...h })),
@@ -551,10 +721,10 @@
             SUN: { actualWeight: null, screenshot: '' },
           },
         },
+        timeline: DEFAULT_TIMELINE.map((r) => ({ ...r })),
       };
     }
 
-    // Load saved state safely from localStorage (migrating v3/v2 data if present)
     let appState = (function loadState() {
       const def = getDefaultState();
       try {
@@ -577,6 +747,7 @@
                 ? Number(prevDay.actualWeight)
                 : null,
             screenshot: prevDay.screenshot || '',
+            ocrText: prevDay.ocrText || '',
           };
         });
 
@@ -618,11 +789,15 @@
           },
           body: {
             forecastWeight:
-              parsed.body?.forecastWeight !== undefined && parsed.body?.forecastWeight !== ''
+              parsed.body?.forecastWeight !== undefined && !isNaN(Number(parsed.body.forecastWeight))
                 ? Number(parsed.body.forecastWeight)
                 : def.body.forecastWeight,
             daily: mergedDailyBody,
           },
+          timeline:
+            Array.isArray(parsed.timeline) && parsed.timeline.length > 0
+              ? parsed.timeline
+              : def.timeline,
         };
       } catch (e) {
         return def;
@@ -633,6 +808,7 @@
     let currentTxType = 'spend';
     let isEditingHabits = false;
     let isEditingTodos = false;
+    let isEditingTimeline = false;
     let newHabitSelectedDays = DAYS.map((d) => d.key);
 
     function saveState() {
@@ -652,7 +828,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Switch active day tab
     function selectDay(dayKey) {
       selectedDay = dayKey;
       renderAll();
@@ -753,7 +928,7 @@
         btn.className = `py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
           active
             ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
-            : 'bg-[#0f1115] border-[#2a2f3d] text-[#6b7280]'
+            : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
         }`;
         btn.textContent = d.short;
         grid.appendChild(btn);
@@ -817,7 +992,7 @@
       showToast('Habit deleted');
     }
 
-    // To-Do's for the Day Actions (Add, Check, Edit Mode, Delete)
+    // To-Do's for the Day Actions
     function toggleEditTodosMode() {
       isEditingTodos = !isEditingTodos;
       const btn = document.getElementById('editTodosBtn');
@@ -883,7 +1058,6 @@
       showToast('To-do removed');
     }
 
-    // Update Wake Up or Bedtime value for selected day
     function updateSleepTime(field, val) {
       if (!appState.sleep[selectedDay]) {
         appState.sleep[selectedDay] = { wakeTime: '', bedTime: '' };
@@ -901,7 +1075,6 @@
       updateSleepTime(field, `${hh}:${mm}`);
     }
 
-    // Toggle habit checkbox for the active day
     function toggleCheck(habitId) {
       if (isEditingHabits) return;
       if (!appState.checks[selectedDay]) {
@@ -990,7 +1163,6 @@
       return { totalSpend, totalOtherIncome, dailyInterest: daily, weeklyInterest: weekly, netWeekly };
     }
 
-    // Weight Stepper Helpers
     function getMostRecentLoggedWeight() {
       const selectedIdx = DAYS.findIndex((d) => d.key === selectedDay);
       for (let i = selectedIdx - 1; i >= 0; i--) {
@@ -1028,29 +1200,183 @@
       renderBody();
     }
 
-    // MyNetDiary Screenshot Upload & Removal
+    // Compress uploaded screenshot for safe localStorage persistence while preserving sharp OCR text
+    function compressImageForStorage(dataUrl, maxWidth = 1100, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // Parse raw Tesseract OCR output into clean MyNetDiary macros & food items
+    function formatMyNetDiaryOcr(rawText) {
+      const rawLines = rawText
+        .split('\n')
+        .map((l) => l.replace(/[|~`]+/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter((l) => l.length > 1);
+
+      const fullBlob = rawLines.join(' ');
+
+      // 1. Extract top bar: Calorie Budget / Eaten / Left
+      let calSummary = '';
+      const topBarMatch = fullBlob.match(/Calorie\s*Budget\s*Eaten\s*Left[^\d]{0,20}([\d,]{3,5})\s+([\d,]{1,4})\s+([\d,]{1,4})/i);
+      if (topBarMatch) {
+        calSummary = `${topBarMatch[2].replace(/,/g, '')} eaten / ${topBarMatch[1].replace(/,/g, '')} budget (${topBarMatch[3].replace(/,/g, '')} left)`;
+      } else {
+        const calMatch = fullBlob.match(/(\d{3,4})\s*(?:kcal|cal(?:ories)?)\b/i);
+        if (calMatch) calSummary = `${calMatch[1]} kcal`;
+      }
+
+      // 2. Extract bottom/table macro totals (Carbs, Protein, Total Fat, Sat Fat, Fiber, Sugars, Salt)
+      const macroParts = [];
+      if (calSummary) macroParts.push(`Calories: ${calSummary}`);
+
+      const bottomMacroMatch = fullBlob.match(
+        /Carbs\s+Protein\s+Total\s*Fat[\s\S]{0,120}?(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(?:average|[A-D]|left)/i
+      );
+      if (bottomMacroMatch) {
+        macroParts.push(`Protein: ${bottomMacroMatch[2]}g`);
+        macroParts.push(`Carbs: ${bottomMacroMatch[1]}g`);
+        macroParts.push(`Fat: ${bottomMacroMatch[3]}g`);
+      } else {
+        const protMatch = fullBlob.match(/(?:protein|prot)[^\d]{0,10}(\d{1,3}(?:\.\d+)?)\s*g/i);
+        const carbMatch = fullBlob.match(/(?:carbs?|carbohydrate)[^\d]{0,10}(\d{1,3}(?:\.\d+)?)\s*g/i);
+        const fatMatch = fullBlob.match(/(?:total\s*fat|fat)[^\d]{0,10}(\d{1,3}(?:\.\d+)?)\s*g/i);
+        if (protMatch) macroParts.push(`Protein: ${protMatch[1]}g`);
+        if (carbMatch) macroParts.push(`Carbs: ${carbMatch[1]}g`);
+        if (fatMatch) macroParts.push(`Fat: ${fatMatch[1]}g`);
+      }
+
+      const fiberMatch = fullBlob.match(/(?:fiber|fibre)[^\d]{0,12}(\d{1,3}(?:\.\d+)?)\s*g?/i);
+      const saltMatch = fullBlob.match(/(?:salt|sodium)[^\d]{0,12}(\d{1,4}(?:\.\d+)?)\s*(?:g|mg)?/i);
+      if (fiberMatch && Number(fiberMatch[1]) > 0) macroParts.push(`Fibre: ${fiberMatch[1]}g`);
+      if (saltMatch && Number(saltMatch[1]) > 0) macroParts.push(`Salt/Sodium: ${saltMatch[1]}`);
+
+      // 3. Filter out browser tabs, URLs, navigation bars, and empty meal headers to keep actual food rows
+      const junkPatterns = [
+        /https?:\/\/|www\.|\.com|\.au|\.do/i,
+        /\bx\b.*\bx\b/i,
+        /mynetdiary|dashboard|exercise|analysis|health|community|settings|send feedback/i,
+        /consumed food|fd\.?\s*grade|sat\.?\s*fat|trans\s*fat|calcium|sugars/i,
+        /^(breakfast|lunch|dinner|snacks|water|today|yesterday)\s*(add)?$/i,
+        /^search$/i,
+        /cals,\s*\d+%\s*(under|over)/i,
+        /^\d+\s*left\s*\d+/i,
+      ];
+
+      const mealHeaders = /^(breakfast|lunch|dinner|snacks)\b/i;
+      const foodLines = [];
+      let currentMeal = '';
+
+      rawLines.forEach((line) => {
+        const mealMatch = line.match(mealHeaders);
+        if (mealMatch && /\badd\b/i.test(line)) {
+          currentMeal = mealMatch[1].toUpperCase();
+          return;
+        }
+        if (junkPatterns.some((rx) => rx.test(line))) return;
+        if (!/[a-zA-Z]{3,}/.test(line)) return;
+        if (line.length < 5) return;
+
+        const cleanFood = line.replace(/^[^a-zA-Z0-9]+/, '').trim();
+        if (cleanFood.length >= 4) {
+          foodLines.push(currentMeal ? `[${currentMeal}] ${cleanFood}` : cleanFood);
+        }
+      });
+
+      const out = [];
+      if (macroParts.length > 0) {
+        out.push(`Macros: ${macroParts.join(' | ')}`);
+      }
+      if (foodLines.length > 0) {
+        out.push(`Logged Items:\n${foodLines.slice(0, 20).map((item) => `• ${item}`).join('\n')}`);
+      }
+      return out.length > 0 ? out.join('\n') : rawLines.join('\n');
+    }
+
+    async function runOcrOnDayScreenshot(dayKey, imageDataUrl) {
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const progressText = document.getElementById('ocrProgressText');
+      if (!window.Tesseract) {
+        showToast('OCR engine loading — try Re-scan in a moment');
+        return;
+      }
+      if (progressWrap) progressWrap.classList.remove('hidden');
+      if (progressText) progressText.textContent = 'Reading macros & food log from screenshot...';
+
+      try {
+        const result = await Tesseract.recognize(imageDataUrl, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && progressText) {
+              const pct = Math.round((m.progress || 0) * 100);
+              progressText.textContent = `Reading MyNetDiary text... ${pct}%`;
+            }
+          },
+        });
+        const formatted = formatMyNetDiaryOcr(result?.data?.text || '');
+        appState.body.daily[dayKey].ocrText = formatted;
+        saveState();
+        if (selectedDay === dayKey) {
+          renderBody();
+        }
+        showToast('Macros & food items extracted');
+      } catch (err) {
+        showToast('Could not auto-read text — edit manually below');
+      } finally {
+        if (progressWrap) progressWrap.classList.add('hidden');
+      }
+    }
+
     function handleScreenshotUpload(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      const targetDay = selectedDay;
       const reader = new FileReader();
-      reader.onload = function (e) {
-        appState.body.daily[selectedDay].screenshot = e.target.result;
+      reader.onload = async function (e) {
+        const compressed = await compressImageForStorage(e.target.result);
+        appState.body.daily[targetDay].screenshot = compressed;
+        appState.body.daily[targetDay].ocrText = '';
         saveState();
         renderBody();
-        showToast('MyNetDiary screenshot attached');
+        showToast('Screenshot attached — scanning text...');
+        await runOcrOnDayScreenshot(targetDay, compressed);
       };
       reader.readAsDataURL(file);
       event.target.value = '';
     }
 
+    async function rescanCurrentScreenshot() {
+      const dayEntry = appState.body.daily[selectedDay];
+      if (!dayEntry || !dayEntry.screenshot) return;
+      await runOcrOnDayScreenshot(selectedDay, dayEntry.screenshot);
+    }
+
+    function updateOcrText(val) {
+      if (!appState.body.daily[selectedDay]) {
+        appState.body.daily[selectedDay] = { actualWeight: null, screenshot: '', ocrText: '' };
+      }
+      appState.body.daily[selectedDay].ocrText = val;
+      saveState();
+    }
+
     function removeScreenshot() {
       appState.body.daily[selectedDay].screenshot = '';
+      appState.body.daily[selectedDay].ocrText = '';
       saveState();
       renderBody();
       showToast('Screenshot removed');
     }
 
-    // Compute active habits for a given day (excluding BJJ on Fri-Sun or any day-restricted items)
     function getHabitsForDay(dayKey) {
       return appState.habits.filter((h) => !h.days || h.days.includes(dayKey));
     }
@@ -1073,7 +1399,6 @@
       return { completedCount, totalRequired, pct };
     }
 
-    // Render MON-SUN Day Switcher Tabs
     function renderDayTabs() {
       const container = document.getElementById('dayTabs');
       const todayKey = getTodayDayKey();
@@ -1104,7 +1429,7 @@
       });
     }
 
-    // Render Chronological Habit Checklist & Time Boxes
+    // Boxed Chronological Habit Checklist & Time Boxes inside Outer Card
     function renderHabits() {
       const listEl = document.getElementById('habitList');
       const habitsForDay = isEditingHabits ? appState.habits : getHabitsForDay(selectedDay);
@@ -1117,7 +1442,7 @@
         if (isEditingHabits) {
           const editRow = document.createElement('div');
           editRow.className =
-            'bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-3 flex flex-col gap-2.5';
+            'bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 flex flex-col gap-2';
 
           const reorderControls = `
             <div class="flex items-center gap-1 shrink-0">
@@ -1126,7 +1451,7 @@
                 onclick="moveHabit(${idx}, -1)"
                 ${idx === 0 ? 'disabled' : ''}
                 aria-label="Move up"
-                class="w-7 h-7 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-xs font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
+                class="w-6 h-6 rounded-md bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-[11px] font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
               >
                 ↑
               </button>
@@ -1135,7 +1460,7 @@
                 onclick="moveHabit(${idx}, 1)"
                 ${idx === habitsForDay.length - 1 ? 'disabled' : ''}
                 aria-label="Move down"
-                class="w-7 h-7 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-xs font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
+                class="w-6 h-6 rounded-md bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-[11px] font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
               >
                 ↓
               </button>
@@ -1150,9 +1475,9 @@
                   type="text"
                   value="${escapeHtml(habit.label)}"
                   onchange="updateHabitLabel('${habit.id}', this.value)"
-                  class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold text-white"
+                  class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1 text-xs font-bold text-white"
                 />
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d] shrink-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] shrink-0">
                   Time Box
                 </span>
               </div>
@@ -1164,10 +1489,10 @@
             const dayCheckboxesHtml = DAYS.map((d) => {
               const checked = activeDays.includes(d.key);
               return `
-                <label class="flex flex-col items-center justify-center py-1.5 rounded-lg border cursor-pointer select-none transition-all ${
+                <label class="flex flex-col items-center justify-center py-1 rounded-md border cursor-pointer select-none transition-all ${
                   checked
                     ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
-                    : 'bg-[#0f1115] border-[#2a2f3d] text-[#6b7280]'
+                    : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
                 }">
                   <input
                     type="checkbox"
@@ -1187,12 +1512,12 @@
                   type="text"
                   value="${escapeHtml(habit.label)}"
                   onchange="updateHabitLabel('${habit.id}', this.value)"
-                  class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold text-white"
+                  class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1 text-xs font-bold text-white"
                 />
                 <button
                   type="button"
                   onclick="deleteHabit('${habit.id}')"
-                  class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold px-2.5 py-1.5 rounded-xl transition-all shrink-0"
+                  class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-[11px] font-bold px-2 py-1 rounded-lg transition-all shrink-0"
                 >
                   Delete
                 </button>
@@ -1200,14 +1525,14 @@
               <div class="grid grid-cols-7 gap-1">
                 ${dayCheckboxesHtml}
               </div>
-              <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center justify-between gap-2 text-[10px]">
                 <button
                   type="button"
                   onclick="setHabitAllDays('${habit.id}')"
-                  class="px-2.5 py-1 rounded-lg border font-semibold transition-all ${
+                  class="px-2 py-0.5 rounded-md border font-semibold transition-all ${
                     isAllDays
                       ? 'bg-[#10b981]/15 border-[#10b981]/40 text-[#10b981]'
-                      : 'bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white'
+                      : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af] hover:text-white'
                   }"
                 >
                   ${isAllDays ? 'All 7 Days Active' : 'Select All Days'}
@@ -1215,10 +1540,10 @@
                 <button
                   type="button"
                   onclick="toggleHabitOptional('${habit.id}')"
-                  class="px-2.5 py-1 rounded-lg border font-semibold transition-all ${
+                  class="px-2 py-0.5 rounded-md border font-semibold transition-all ${
                     isOpt
                       ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#fcd34d]'
-                      : 'bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af]'
+                      : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
                   }"
                 >
                   ${isOpt ? 'Optional' : 'Required'}
@@ -1230,28 +1555,28 @@
           return;
         }
 
-        // Render Time Input Box (Wake Up / Bedtime)
+        // Inner Time Input Box (Wake Up / Bedtime)
         if (habit.type === 'time') {
           const timeVal = daySleep[habit.field] || '';
           const hasTime = Boolean(timeVal);
           const timeCard = document.createElement('div');
-          timeCard.className = `w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl border transition-all ${
+          timeCard.className = `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-all ${
             hasTime
               ? 'bg-[#10b981]/10 border-[#10b981]/40'
-              : 'bg-[#181b22] border-[#2a2f3d]'
+              : 'bg-[#0f1115] border-[#2a2f3d]'
           }`;
 
           timeCard.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                hasTime ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#0f1115] border border-[#3b4256] text-[#9ca3af]'
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                hasTime ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#181b22] border border-[#3b4256] text-[#9ca3af]'
               }">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
               </span>
-              <span class="text-sm font-bold text-white truncate">${escapeHtml(habit.label)}</span>
+              <span class="text-xs font-bold text-white truncate">${escapeHtml(habit.label)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <input
@@ -1259,12 +1584,12 @@
                 value="${escapeHtml(timeVal)}"
                 aria-label="${escapeHtml(habit.label)}"
                 onchange="updateSleepTime('${habit.field}', this.value)"
-                class="bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"
+                class="bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-white"
               />
               <button
                 type="button"
                 onclick="setTimeNow('${habit.field}')"
-                class="bg-[#0f1115] hover:bg-[#222630] active:scale-95 border border-[#2a2f3d] text-[#9ca3af] hover:text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition-all"
+                class="bg-[#181b22] hover:bg-[#222630] active:scale-95 border border-[#2a2f3d] text-[#9ca3af] hover:text-white text-[10px] font-bold px-2 py-1 rounded-lg transition-all"
               >
                 Now
               </button>
@@ -1274,35 +1599,35 @@
           return;
         }
 
-        // Standard Habit Checkbox Row
+        // Inner Habit Checkbox Box
         const isChecked = Boolean(dayChecks[habit.id]);
         const row = document.createElement('button');
         row.type = 'button';
         row.setAttribute('role', 'listitem');
         row.onclick = () => toggleCheck(habit.id);
 
-        row.className = `w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border text-left transition-all duration-150 active:scale-[0.99] ${
+        row.className = `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-150 active:scale-[0.99] ${
           isChecked
             ? 'bg-[#10b981]/10 border-[#10b981]/40'
             : habit.optional
-            ? 'bg-[#181b22]/60 border-dashed border-[#2a2f3d] hover:border-[#3b4256]'
-            : 'bg-[#181b22] border-[#2a2f3d] hover:border-[#3b4256]'
+            ? 'bg-[#0f1115]/60 border-dashed border-[#2a2f3d] hover:border-[#3b4256]'
+            : 'bg-[#0f1115] border-[#2a2f3d] hover:border-[#3b4256]'
         }`;
 
         row.innerHTML = `
-          <div class="flex items-center gap-3.5 min-w-0">
-            <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
               isChecked
                 ? 'bg-[#10b981] text-[#052e16]'
-                : 'bg-[#0f1115] border border-[#3b4256]'
+                : 'bg-[#181b22] border border-[#3b4256]'
             }">
               ${
                 isChecked
-                  ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                  ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
                   : ''
               }
             </span>
-            <span class="text-sm font-semibold truncate ${
+            <span class="text-xs font-semibold truncate ${
               isChecked
                 ? 'line-through text-[#9ca3af]'
                 : habit.optional
@@ -1314,7 +1639,7 @@
           </div>
           ${
             habit.optional
-              ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d] shrink-0">${escapeHtml(
+              ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] shrink-0">${escapeHtml(
                   habit.badge || 'Optional'
                 )}</span>`
               : ''
@@ -1330,7 +1655,6 @@
       document.getElementById('progressBar').style.width = `${stats.pct}%`;
     }
 
-    // Render To-Do's for the Day Card
     function renderTodos() {
       const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
       document.getElementById('todoDaySubtitle').textContent = `${dayObj.full} One-Off Tasks`;
@@ -1351,20 +1675,20 @@
         if (isEditingTodos) {
           const editRow = document.createElement('div');
           editRow.className =
-            'flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[#2a2f3d] bg-[#0f1115]';
+            'flex items-center gap-2 px-3 py-2 rounded-xl border border-[#2a2f3d] bg-[#0f1115]';
           editRow.innerHTML = `
             <input
               type="text"
               value="${escapeHtml(todo.text)}"
               aria-label="Edit to-do task"
               onchange="updateTodoText(${todo.id}, this.value)"
-              class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white"
+              class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
             />
             <button
               type="button"
               onclick="deleteTodo(${todo.id})"
               aria-label="Delete to-do"
-              class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold px-2.5 py-1.5 rounded-lg transition-all shrink-0"
+              class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold px-2.5 py-1 rounded-lg transition-all shrink-0"
             >
               Delete
             </button>
@@ -1376,7 +1700,7 @@
         const row = document.createElement('button');
         row.type = 'button';
         row.onclick = () => toggleTodo(todo.id);
-        row.className = `w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99] ${
+        row.className = `w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all active:scale-[0.99] ${
           todo.done
             ? 'bg-[#10b981]/10 border-[#10b981]/40'
             : 'bg-[#0f1115] border-[#2a2f3d] hover:border-[#3b4256]'
@@ -1405,7 +1729,6 @@
       });
     }
 
-    // Render Weekly Cash Flow Card
     function renderFinance() {
       const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
       const balInput = document.getElementById('bankwestBalanceInput');
@@ -1474,7 +1797,6 @@
       });
     }
 
-    // Render Body & MyNetDiary Tracker Card
     function renderBody() {
       const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
       document.getElementById('bodyDaySubtitle').textContent = `${dayObj.full} Weigh-In & Calorie Log`;
@@ -1519,15 +1841,20 @@
       const previewWrap = document.getElementById('screenshotPreviewWrap');
       const previewImg = document.getElementById('screenshotPreviewImg');
       const uploadText = document.getElementById('uploadLabelText');
+      const ocrArea = document.getElementById('ocrExtractedText');
 
       if (dayEntry.screenshot) {
         previewImg.src = dayEntry.screenshot;
         previewWrap.classList.remove('hidden');
         uploadText.textContent = 'Replace';
+        if (ocrArea && document.activeElement !== ocrArea) {
+          ocrArea.value = dayEntry.ocrText || '';
+        }
       } else {
         previewImg.src = '';
         previewWrap.classList.add('hidden');
         uploadText.textContent = 'Upload';
+        if (ocrArea) ocrArea.value = '';
       }
     }
 
@@ -1539,9 +1866,300 @@
       renderTodos();
       renderFinance();
       renderBody();
+      renderTimeline();
     }
 
-    // Toast Helper
+    // Adjustable Weekly Timeline Roadmap Actions & Rendering
+    function toggleEditTimelineMode() {
+      isEditingTimeline = !isEditingTimeline;
+      const btn = document.getElementById('editTimelineBtn');
+      const addPanel = document.getElementById('addTimelinePanel');
+      const actionsHeader = document.getElementById('tlActionsHeader');
+      const actionsCol = document.getElementById('tlActionsCol');
+      if (isEditingTimeline) {
+        btn.textContent = 'Done';
+        btn.className =
+          'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#3b82f6] text-white border border-[#3b82f6] transition-all shrink-0';
+        addPanel.classList.remove('hidden');
+        actionsHeader.classList.remove('hidden');
+        if (actionsCol) actionsCol.classList.remove('hidden');
+      } else {
+        btn.textContent = 'Edit';
+        btn.className =
+          'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all shrink-0';
+        addPanel.classList.add('hidden');
+        actionsHeader.classList.add('hidden');
+        if (actionsCol) actionsCol.classList.add('hidden');
+      }
+      renderTimeline();
+    }
+
+    function setActiveTimelineWeek(id) {
+      appState.timeline.forEach((row) => {
+        row.active = row.id === id;
+      });
+      const activeRow = appState.timeline.find((r) => r.id === id);
+      if (activeRow && activeRow.targetWt) {
+        const parsedWt = parseFloat(activeRow.targetWt);
+        if (!isNaN(parsedWt)) {
+          appState.body.forecastWeight = parsedWt;
+        }
+      }
+      saveState();
+      renderTimeline();
+      renderBody();
+      showToast('Active timeline week updated');
+    }
+
+    function updateTimelineField(id, field, value) {
+      const row = appState.timeline.find((r) => r.id === id);
+      if (!row) return;
+      row[field] = value;
+      if (row.active && field === 'targetWt') {
+        const parsedWt = parseFloat(value);
+        if (!isNaN(parsedWt)) {
+          appState.body.forecastWeight = parsedWt;
+          renderBody();
+        }
+      }
+      saveState();
+      updateLenaCountdown();
+    }
+
+    function toggleTimelinePayday(id) {
+      const row = appState.timeline.find((r) => r.id === id);
+      if (!row) return;
+      row.payday = !row.payday;
+      saveState();
+      renderTimeline();
+    }
+
+    function moveTimelineRow(index, direction) {
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= appState.timeline.length) return;
+      const [moved] = appState.timeline.splice(index, 1);
+      appState.timeline.splice(targetIdx, 0, moved);
+      saveState();
+      renderTimeline();
+    }
+
+    function addTimelineRow() {
+      const calWk = document.getElementById('newTlCalWk').value.trim();
+      const weekLabel = document.getElementById('newTlWeekLabel').value.trim();
+      const milestone = document.getElementById('newTlMilestone').value.trim();
+      const targetWt = document.getElementById('newTlTargetWt').value.trim();
+      if (!calWk && !weekLabel && !milestone) {
+        showToast('Enter at least a week or milestone');
+        return;
+      }
+      appState.timeline.push({
+        id: 'tl_' + Date.now(),
+        calWk,
+        weekLabel,
+        milestone,
+        note: '',
+        payday: false,
+        targetWt,
+        active: false,
+      });
+      document.getElementById('newTlCalWk').value = '';
+      document.getElementById('newTlWeekLabel').value = '';
+      document.getElementById('newTlMilestone').value = '';
+      document.getElementById('newTlTargetWt').value = '';
+      saveState();
+      renderTimeline();
+      showToast('Timeline week added');
+    }
+
+    function deleteTimelineRow(id) {
+      appState.timeline = appState.timeline.filter((r) => r.id !== id);
+      saveState();
+      renderTimeline();
+      showToast('Timeline row deleted');
+    }
+
+    function getLenaCountdownInfo() {
+      const list = Array.isArray(appState.timeline) && appState.timeline.length > 0 ? appState.timeline : DEFAULT_TIMELINE;
+      const activeIdx = list.findIndex((r) => r.active);
+      const lenaIdx = list.findIndex((r) => (r.milestone || '').toLowerCase().includes('lena arrives'));
+      const currentIdx = activeIdx >= 0 ? activeIdx : 0;
+      const activeRow = list[currentIdx];
+
+      let weeksRemaining = null;
+      if (activeRow && activeRow.weekLabel) {
+        const match = String(activeRow.weekLabel).match(/week\s*(\d+)/i);
+        if (match) {
+          weeksRemaining = parseInt(match[1], 10);
+        }
+      }
+      if (weeksRemaining === null && lenaIdx >= 0) {
+        weeksRemaining = Math.max(0, lenaIdx - currentIdx);
+      }
+      if (weeksRemaining === null) weeksRemaining = 25;
+
+      const text =
+        weeksRemaining === 0
+          ? 'Lena Arrives This Week!'
+          : weeksRemaining === 1
+          ? '1 Week to Lena Arrives'
+          : `${weeksRemaining} Weeks to Lena Arrives`;
+
+      return { weeksRemaining, text, activeWeekLabel: activeRow?.weekLabel || `Week ${weeksRemaining}` };
+    }
+
+    function updateLenaCountdown() {
+      const el = document.getElementById('lenaCountdownText');
+      if (!el) return;
+      el.textContent = getLenaCountdownInfo().text;
+    }
+
+    function renderTimeline() {
+      const tbody = document.getElementById('timelineBody');
+      if (!tbody) return;
+      if (!Array.isArray(appState.timeline) || appState.timeline.length === 0) {
+        appState.timeline = DEFAULT_TIMELINE.map((r) => ({ ...r }));
+      }
+      updateLenaCountdown();
+      tbody.innerHTML = '';
+
+      appState.timeline.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        const isCurrent = Boolean(row.active);
+        tr.className = isCurrent
+          ? 'bg-[#3b82f6]/12 hover:bg-[#3b82f6]/18 transition-colors'
+          : 'bg-[#181b22] hover:bg-[#1f232c] transition-colors';
+
+        if (isEditingTimeline) {
+          tr.innerHTML = `
+            <td class="py-2 px-2 text-center">
+              <input
+                type="text"
+                value="${escapeHtml(row.calWk)}"
+                onchange="updateTimelineField('${row.id}', 'calWk', this.value)"
+                class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-1.5 py-1 text-center text-xs font-bold text-white"
+              />
+            </td>
+            <td class="py-2 px-2">
+              <input
+                type="text"
+                value="${escapeHtml(row.weekLabel)}"
+                onchange="updateTimelineField('${row.id}', 'weekLabel', this.value)"
+                class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-white"
+              />
+            </td>
+            <td class="py-2 px-2">
+              <input
+                type="text"
+                value="${escapeHtml(row.milestone)}"
+                placeholder="Milestone..."
+                onchange="updateTimelineField('${row.id}', 'milestone', this.value)"
+                class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs font-semibold text-white"
+              />
+            </td>
+            <td class="py-2 px-2">
+              <input
+                type="text"
+                value="${escapeHtml(row.note)}"
+                placeholder="Notes..."
+                onchange="updateTimelineField('${row.id}', 'note', this.value)"
+                class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs text-[#d1d5db]"
+              />
+            </td>
+            <td class="py-2 px-2 text-center">
+              <button
+                type="button"
+                onclick="toggleTimelinePayday('${row.id}')"
+                class="px-2 py-1 rounded-lg border text-xs font-bold transition-all ${
+                  row.payday
+                    ? 'bg-[#10b981]/20 border-[#10b981]/50 text-[#10b981]'
+                    : 'bg-[#0f1115] border-[#2a2f3d] text-[#6b7280]'
+                }"
+              >
+                💵
+              </button>
+            </td>
+            <td class="py-2 px-2 text-right">
+              <input
+                type="text"
+                value="${escapeHtml(row.targetWt)}"
+                placeholder="— kg"
+                onchange="updateTimelineField('${row.id}', 'targetWt', this.value)"
+                class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-right text-xs font-bold text-white"
+              />
+            </td>
+            <td class="py-2 px-2 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onclick="moveTimelineRow(${idx}, -1)"
+                  ${idx === 0 ? 'disabled' : ''}
+                  class="w-6 h-6 rounded bg-[#0f1115] border border-[#2a2f3d] text-[#9ca3af] hover:text-white disabled:opacity-30"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onclick="moveTimelineRow(${idx}, 1)"
+                  ${idx === appState.timeline.length - 1 ? 'disabled' : ''}
+                  class="w-6 h-6 rounded bg-[#0f1115] border border-[#2a2f3d] text-[#9ca3af] hover:text-white disabled:opacity-30"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteTimelineRow('${row.id}')"
+                  class="w-6 h-6 rounded bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#fca5a5] font-bold"
+                >
+                  ×
+                </button>
+              </div>
+            </td>
+          `;
+        } else {
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 text-center font-bold text-[#9ca3af] tabular-nums">${escapeHtml(row.calWk || '—')}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <button
+                type="button"
+                onclick="setActiveTimelineWeek('${row.id}')"
+                title="Set as current active week"
+                class="inline-flex items-center gap-1.5 font-extrabold ${
+                  isCurrent ? 'text-[#60a5fa]' : 'text-white hover:text-[#60a5fa]'
+                }"
+              >
+                ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-[#3b82f6]"></span>' : ''}
+                <span>${escapeHtml(row.weekLabel || '—')}</span>
+              </button>
+            </td>
+            <td class="py-2.5 px-3 font-semibold truncate ${
+              row.milestone === 'Lena Arrives'
+                ? 'text-[#10b981] font-extrabold'
+                : row.milestone
+                ? 'text-[#f3f4f6]'
+                : 'text-[#4b5563]'
+            }">
+              ${escapeHtml(row.milestone || '—')}
+            </td>
+            <td class="py-2.5 px-3 text-[#d1d5db] truncate">${escapeHtml(row.note || '')}</td>
+            <td class="py-2.5 px-3 text-center">
+              ${
+                row.payday
+                  ? '<span class="inline-block text-xs px-1.5 py-0.5 rounded bg-[#10b981]/15 border border-[#10b981]/30" title="Payday">💵</span>'
+                  : ''
+              }
+            </td>
+            <td class="py-2.5 px-3 text-right font-extrabold tabular-nums ${
+              row.targetWt ? 'text-[#10b981]' : 'text-[#4b5563]'
+            }">
+              ${escapeHtml(row.targetWt || '—')}
+            </td>
+          `;
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
     let toastTimer = null;
     function showToast(msg) {
       const toast = document.getElementById('toast');
@@ -1555,10 +2173,10 @@
       }, 2200);
     }
 
-    // Top-Right Copy Summary Handler
     function copySummary() {
       const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
       const stats = getDayCompletionStats(selectedDay);
+      const countdown = getLenaCountdownInfo();
       const habitsForDay = getHabitsForDay(selectedDay);
       const dayChecks = appState.checks[selectedDay] || {};
       const daySleep = appState.sleep[selectedDay] || {};
@@ -1573,7 +2191,8 @@
           : 'Not logged';
 
       const lines = [
-        `📋 DAILY CHECKLIST — ${dayObj.full.toUpperCase()} (${dayObj.dateHint})`,
+        `📋 COMMAND CENTRE — ${dayObj.full.toUpperCase()} (${dayObj.dateHint})`,
+        `Countdown: ${countdown.text} (${countdown.activeWeekLabel})`,
         `Progress: ${stats.completedCount}/${stats.totalRequired} (${stats.pct}%)`,
         `Sleep: Wake ${daySleep.wakeTime || '—'} | Bed ${daySleep.bedTime || '—'}`,
         ``,
@@ -1598,7 +2217,14 @@
         ``,
         `BODY & MYNETDIARY:`,
         `Weight: Actual ${actualWt} vs Forecast ${forecastWt} kg`,
-        `MyNetDiary: ${dayBody.screenshot ? 'Screenshot attached' : 'Not uploaded'}`,
+        `MyNetDiary: ${dayBody.screenshot ? 'Screenshot attached' : 'Not uploaded'}`
+      );
+
+      if (dayBody.ocrText && dayBody.ocrText.trim()) {
+        lines.push(dayBody.ocrText.trim());
+      }
+
+      lines.push(
         ``,
         `WEEKLY CASH FLOW (Bankwest $${Number(appState.finance.bankwestBalance).toFixed(2)} @ 5.50%):`,
         `Interest: $${totals.dailyInterest.toFixed(2)}/day ($${totals.weeklyInterest.toFixed(2)}/wk) | Wk Spend: $${totals.totalSpend.toFixed(2)} / $200 | Other Inc: $${totals.totalOtherIncome.toFixed(2)} | Net: ${totals.netWeekly >= 0 ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)}`
