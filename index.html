@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Checklist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0f1115;
+      color: #f3f4f6;
+      margin: 0;
+      padding: 0;
+    }
+    /* Hide number input arrows for clean mobile UI */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* Style native time picker icon for dark mode */
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f1115] text-[#f3f4f6] pb-12 selection:bg-[#3b82f6] selection:text-white">
+  <!-- Main Mobile-First Centered Container -->
+  <div class="max-w-lg mx-auto px-4 pt-4">
+    
+    <!-- Sticky Header with Title, Active Date Subtitle & Compact Top-Right Copy Button -->
+    <header class="sticky top-0 z-20 bg-[#0f1115]/95 backdrop-blur-md pb-3 pt-1 border-b border-[#2a2f3d]/70 mb-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">Daily Checklist</h1>
+          <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5">Saturday, Dec 5 • Week Overview</p>
+        </div>
+        <button
+          id="copyBtn"
+          type="button"
+          onclick="copySummary()"
+          class="flex items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150 shrink-0"
+          aria-label="Copy daily summary"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="copyBtnText">Copy</span>
+        </button>
+      </div>
+
+      <!-- MON - SUN Day Switcher Bar -->
+      <nav aria-label="Days of the week" class="grid grid-cols-7 gap-1.5 mt-3" id="dayTabs"></nav>
+    </header>
+
+    <!-- Daily Progress Bar -->
+    <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-3.5 mb-4">
+      <div class="flex items-center justify-between text-xs font-semibold mb-2">
+        <span class="text-[#9ca3af] uppercase tracking-wider">Daily Completion</span>
+        <div class="flex items-center gap-2.5">
+          <span id="progressLabel" class="text-white font-bold">0 / 12 Completed</span>
+          <span id="progressPercent" class="text-[#3b82f6] font-bold">0%</span>
+          <button
+            id="editHabitsBtn"
+            type="button"
+            onclick="toggleEditHabitsMode()"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all"
+          >
+            Edit
+          </button>
+        </div>
+      </div>
+      <div class="w-full h-2 bg-[#0f1115] rounded-full overflow-hidden border border-[#2a2f3d]/60">
+        <div
+          id="progressBar"
+          class="h-full bg-gradient-to-r from-[#3b82f6] to-[#10b981] rounded-full transition-all duration-300"
+          style="width: 0%"
+        ></div>
+      </div>
+    </section>
+
+    <!-- Chronological Habit Checklist & Sleep Time Boxes -->
+    <main>
+      <div id="habitList" class="space-y-2.5" role="list"></div>
+
+      <!-- Add New Daily Habit Panel (Visible in Edit Mode) -->
+      <div id="addHabitPanel" class="hidden mt-3 bg-[#181b22] border border-[#3b82f6]/40 rounded-2xl p-3.5">
+        <span class="block text-xs font-bold text-white uppercase tracking-wider mb-2">Add New Daily Habit</span>
+        <div class="flex gap-2 mb-2">
+          <input
+            id="newHabitLabelInput"
+            type="text"
+            placeholder="e.g. Stretch 15 mins, Cold shower..."
+            onkeydown="if(event.key==='Enter') addNewHabit()"
+            class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+          />
+          <button
+            type="button"
+            onclick="addNewHabit()"
+            class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+          >
+            + Add
+          </button>
+        </div>
+        <div class="flex items-center gap-4 text-[11px] text-[#9ca3af]">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="newHabitOptional" type="checkbox" class="rounded bg-[#0f1115] border-[#2a2f3d] text-[#3b82f6]" />
+            <span>Optional / Unscheduled</span>
+          </label>
+        </div>
+        <div class="mt-2.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Active Days</span>
+            <button
+              type="button"
+              onclick="toggleAllNewHabitDays()"
+              class="text-[10px] font-bold text-[#3b82f6] hover:underline"
+            >
+              Toggle All
+            </button>
+          </div>
+          <div id="newHabitDaysGrid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- New Section: To-Do's for the Day (One-off tasks specific to selected day) -->
+    <section class="mt-6 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="To-Do's for the Day">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">To-Do's for the Day</h2>
+          <p id="todoDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday One-Off Tasks</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="todoCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
+            0 / 0 Done
+          </span>
+          <button
+            id="editTodosBtn"
+            type="button"
+            onclick="toggleEditTodosMode()"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all"
+          >
+            Edit
+          </button>
+        </div>
+      </div>
+
+      <div class="flex gap-2 mb-3">
+        <input
+          id="newTodoInput"
+          type="text"
+          placeholder="Add a task for today..."
+          onkeydown="if(event.key==='Enter') addTodo()"
+          class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+        />
+        <button
+          type="button"
+          onclick="addTodo()"
+          class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+        >
+          Add
+        </button>
+      </div>
+
+      <div id="todoList" class="space-y-2"></div>
+    </section>
+
+    <!-- Card 1: Weekly Cash Flow Tracker (Adjustable Bankwest Savings + Daily Spend/Income vs $200/wk Budget) -->
+    <section class="mt-4 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Weekly Cash Flow Tracker">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
+          <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
+        </div>
+        <span id="weeklyNetBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
+          +$180.60 Net
+        </span>
+      </div>
+
+      <!-- Editable Bankwest Savings Balance Bar -->
+      <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <label for="bankwestBalanceInput" class="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">
+              Bankwest Savings Balance (5.50% p.a.)
+            </label>
+            <span id="dailyInterestSub" class="block text-[11px] font-semibold text-[#10b981] mt-0.5">
+              $25.80/day • $180.60/wk
+            </span>
+          </div>
+          <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#10b981] rounded-xl px-3 py-1.5 w-36 shrink-0">
+            <span class="text-xs font-bold text-[#10b981] mr-1">$</span>
+            <input
+              id="bankwestBalanceInput"
+              type="number"
+              step="0.01"
+              inputmode="decimal"
+              aria-label="Bankwest Savings Balance"
+              onchange="updateBankwestBalance(this.value)"
+              class="w-full bg-transparent text-sm font-extrabold text-white text-right tabular-nums focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Row: Weekly Interest, Weekly Spend vs Budget, Other Income -->
+      <div class="grid grid-cols-3 gap-2 mb-3.5">
+        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Interest/Wk</span>
+          <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$180.60</div>
+          <span id="dailyInterestCardSub" class="block text-[10px] text-[#9ca3af] mt-0.5">$25.80/day</span>
+        </div>
+
+        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
+          <div id="weeklySpendTotal" class="text-sm font-extrabold text-white mt-1 tabular-nums">$0.00</div>
+          <span id="weeklyBudgetSub" class="block text-[10px] text-[#9ca3af] mt-0.5">of $200 budget</span>
+        </div>
+
+        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Other Inc</span>
+          <div id="weeklyOtherIncomeTotal" class="text-sm font-extrabold text-[#3b82f6] mt-1 tabular-nums">$0.00</div>
+          <span class="block text-[10px] text-[#9ca3af] mt-0.5">Work / Inv</span>
+        </div>
+      </div>
+
+      <!-- Quick Daily Transaction Entry for Selected Day -->
+      <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span id="txDayHeader" class="text-xs font-bold text-[#f3f4f6]">Saturday Entries</span>
+          <span id="txDayNet" class="text-[11px] font-semibold text-[#9ca3af]">$0.00 today</span>
+        </div>
+
+        <div class="flex gap-1.5 mb-2">
+          <button
+            id="txTypeSpendBtn"
+            type="button"
+            onclick="setTxType('spend')"
+            class="flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]"
+          >
+            − Spend
+          </button>
+          <button
+            id="txTypeIncomeBtn"
+            type="button"
+            onclick="setTxType('income')"
+            class="flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]"
+          >
+            + Income
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            id="txNoteInput"
+            type="text"
+            placeholder="Groceries, fuel, work..."
+            class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+          />
+          <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#3b82f6] rounded-xl px-2.5 w-24 shrink-0">
+            <span class="text-xs font-bold text-[#9ca3af] mr-1">$</span>
+            <input
+              id="txAmountInput"
+              type="number"
+              step="0.01"
+              inputmode="decimal"
+              placeholder="0.00"
+              onkeydown="if(event.key==='Enter') addTransaction()"
+              class="w-full bg-transparent text-xs font-bold text-white focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onclick="addTransaction()"
+            class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+          >
+            Add
+          </button>
+        </div>
+
+        <!-- Logged Transactions List for Selected Day -->
+        <div id="txList" class="mt-2.5 space-y-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Card 2: Body & MyNetDiary Tracker (Thumb Steppers for Weight + Screenshot Upload) -->
+    <section class="mt-4 bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Body and MyNetDiary Tracker">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body &amp; MyNetDiary</h2>
+          <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday Weigh-In &amp; Calorie Log</p>
+        </div>
+        <span id="weightDeltaBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
+          Not logged
+        </span>
+      </div>
+
+      <!-- Forecast vs Actual Weight Thumb Steppers (0.1 kg increments, no decimal keyboard bug) -->
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <!-- Forecast Weight -->
+        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Forecast Wt</span>
+            <span class="text-[10px] font-semibold text-[#6b7280]">Target</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
+            <button
+              type="button"
+              onclick="stepForecastWeight(-0.1)"
+              aria-label="Decrease forecast weight"
+              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+            >
+              −
+            </button>
+            <span id="forecastWeightDisplay" class="text-sm font-extrabold text-white tabular-nums">93.0 kg</span>
+            <button
+              type="button"
+              onclick="stepForecastWeight(0.1)"
+              aria-label="Increase forecast weight"
+              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        <!-- Daily Actual Weight -->
+        <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Actual Wt</span>
+            <button
+              id="clearActualWeightBtn"
+              type="button"
+              onclick="clearActualWeight()"
+              class="hidden text-[10px] font-semibold text-[#9ca3af] hover:text-white underline"
+            >
+              Clear
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
+            <button
+              type="button"
+              onclick="stepActualWeight(-0.1)"
+              aria-label="Decrease actual weight"
+              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+            >
+              −
+            </button>
+            <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#9ca3af] tabular-nums">— kg</span>
+            <button
+              type="button"
+              onclick="stepActualWeight(0.1)"
+              aria-label="Increase actual weight"
+              class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MyNetDiary Daily Screenshot Import Box -->
+      <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
+            <p class="text-[10px] text-[#9ca3af] mt-0.5">Calories &amp; macros captured from your daily screenshot</p>
+          </div>
+          <label
+            for="mynetdiaryInput"
+            class="cursor-pointer bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#3b82f6] text-xs font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95"
+          >
+            <span id="uploadLabelText">Upload</span>
+          </label>
+          <input
+            id="mynetdiaryInput"
+            type="file"
+            accept="image/*"
+            onchange="handleScreenshotUpload(event)"
+            class="hidden"
+          />
+        </div>
+
+        <!-- Preview Container when Screenshot is Attached -->
+        <div id="screenshotPreviewWrap" class="hidden mt-3">
+          <div class="relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
+            <img
+              id="screenshotPreviewImg"
+              src=""
+              alt="MyNetDiary daily summary screenshot"
+              class="w-full max-h-64 object-contain mx-auto block"
+            />
+            <button
+              type="button"
+              onclick="removeScreenshot()"
+              class="absolute top-2 right-2 bg-[#0f1115]/90 hover:bg-[#ef4444] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#2a2f3d] transition-colors"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#181b22] border border-[#10b981]/50 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+  >
+    Copied to clipboard
+  </div>
+
+  <script>
+    // Dynamically build MON-SUN with live calendar dates for the current week
+    const DAYS = (function buildCurrentWeekDays() {
+      const meta = [
+        { key: 'MON', short: 'MON', full: 'Monday' },
+        { key: 'TUE', short: 'TUE', full: 'Tuesday' },
+        { key: 'WED', short: 'WED', full: 'Wednesday' },
+        { key: 'THU', short: 'THU', full: 'Thursday' },
+        { key: 'FRI', short: 'FRI', full: 'Friday' },
+        { key: 'SAT', short: 'SAT', full: 'Saturday' },
+        { key: 'SUN', short: 'SUN', full: 'Sunday' },
+      ];
+      const now = new Date();
+      const jsDay = now.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      return meta.map((d, idx) => {
+        const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+        return {
+          ...d,
+          dateHint: `${months[dt.getMonth()]} ${dt.getDate()}`,
+        };
+      });
+    })();
+
+    // Default chronological habits & time boxes (user can edit, add, or delete habits in-app)
+    const DEFAULT_HABITS = [
+      { id: 'wake_time', type: 'time', field: 'wakeTime', label: 'Wake Up', locked: true },
+      { id: 'sun_water', label: 'Sun / Water' },
+      { id: 'duo_chess_piano', label: 'Duo/Chess/Piano' },
+      { id: 'breakfast', label: 'Breakfast' },
+      { id: 'shower_am', label: 'Shower' },
+      { id: 'study_3h', label: 'Study 3 HRS' },
+      { id: 'gym_12pm', label: '12pm Gym' },
+      { id: 'tutor', label: 'Tutor', optional: true, badge: 'Unscheduled' },
+      { id: 'sing_didgeridoo', label: 'Sing/Didgeridoo' },
+      { id: 'study_5h', label: 'Study 5 HRS' },
+      { id: 'bjj_530pm', label: '5:30pm BJJ', days: ['MON', 'TUE', 'WED', 'THU'] },
+      { id: 'shower_pm', label: '7pm Shower' },
+      { id: 'dinner', label: 'Dinner' },
+      { id: 'bed_time', type: 'time', field: 'bedTime', label: 'Bedtime', locked: true },
+      { id: 'read', label: 'Read' },
+    ];
+
+    const STORAGE_KEY = 'growth_daily_habit_checklist_v4';
+    const LEGACY_STORAGE_KEYS = ['growth_daily_habit_checklist_v3', 'growth_daily_habit_checklist_v2'];
+    const BASELINE_WEIGHT = 94.4;
+    const BANKWEST_RATE = 0.055; // 5.50% p.a.
+
+    // Determine initial day (defaults to current system day of week; Dec 5, 2026 is Saturday)
+    function getTodayDayKey() {
+      const jsDay = new Date().getDay(); // 0 = SUN, 1 = MON ... 5 = FRI, 6 = SAT
+      const map = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      return map[jsDay] || 'SAT';
+    }
+
+    function calculateBankwestInterest(balance) {
+      const safeBal = Math.max(0, Number(balance) || 0);
+      const daily = (safeBal * BANKWEST_RATE) / 365;
+      const weekly = daily * 7;
+      return {
+        daily: Math.round(daily * 100) / 100,
+        weekly: Math.round(weekly * 100) / 100,
+      };
+    }
+
+    // Initialize default state (preserving Friday's checked 'Study 5 HRS' and $171,222.23 Bankwest balance)
+    function getDefaultState() {
+      return {
+        habits: DEFAULT_HABITS.map((h) => ({ ...h })),
+        checks: {
+          MON: {},
+          TUE: {},
+          WED: {},
+          THU: {},
+          FRI: { study_5h: true },
+          SAT: {},
+          SUN: {},
+        },
+        todos: {
+          MON: [],
+          TUE: [],
+          WED: [],
+          THU: [],
+          FRI: [],
+          SAT: [],
+          SUN: [],
+        },
+        sleep: {
+          MON: { wakeTime: '', bedTime: '' },
+          TUE: { wakeTime: '', bedTime: '' },
+          WED: { wakeTime: '', bedTime: '' },
+          THU: { wakeTime: '', bedTime: '' },
+          FRI: { wakeTime: '', bedTime: '' },
+          SAT: { wakeTime: '', bedTime: '' },
+          SUN: { wakeTime: '', bedTime: '' },
+        },
+        finance: {
+          bankwestBalance: 171222.23,
+          weeklySpendBudget: 200,
+          transactions: {
+            MON: [],
+            TUE: [],
+            WED: [],
+            THU: [],
+            FRI: [],
+            SAT: [],
+            SUN: [],
+          },
+        },
+        body: {
+          forecastWeight: 93.0,
+          daily: {
+            MON: { actualWeight: null, screenshot: '' },
+            TUE: { actualWeight: null, screenshot: '' },
+            WED: { actualWeight: null, screenshot: '' },
+            THU: { actualWeight: null, screenshot: '' },
+            FRI: { actualWeight: null, screenshot: '' },
+            SAT: { actualWeight: null, screenshot: '' },
+            SUN: { actualWeight: null, screenshot: '' },
+          },
+        },
+      };
+    }
+
+    // Load saved state safely from localStorage (migrating v3/v2 data if present)
+    let appState = (function loadState() {
+      const def = getDefaultState();
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            raw = localStorage.getItem(legacyKey);
+            if (raw) break;
+          }
+        }
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+
+        const mergedDailyBody = { ...def.body.daily };
+        DAYS.forEach((d) => {
+          const prevDay = parsed.body?.daily?.[d.key] || {};
+          mergedDailyBody[d.key] = {
+            actualWeight:
+              prevDay.actualWeight !== undefined && prevDay.actualWeight !== '' && prevDay.actualWeight !== null
+                ? Number(prevDay.actualWeight)
+                : null,
+            screenshot: prevDay.screenshot || '',
+          };
+        });
+
+        const mergedTx = { ...def.finance.transactions };
+        DAYS.forEach((d) => {
+          mergedTx[d.key] = Array.isArray(parsed.finance?.transactions?.[d.key])
+            ? parsed.finance.transactions[d.key]
+            : [];
+        });
+
+        const mergedTodos = { ...def.todos };
+        DAYS.forEach((d) => {
+          mergedTodos[d.key] = Array.isArray(parsed.todos?.[d.key]) ? parsed.todos[d.key] : [];
+        });
+
+        const mergedSleep = { ...def.sleep };
+        DAYS.forEach((d) => {
+          mergedSleep[d.key] = {
+            ...def.sleep[d.key],
+            ...(parsed.sleep && parsed.sleep[d.key] ? parsed.sleep[d.key] : {}),
+          };
+        });
+
+        const savedHabits =
+          Array.isArray(parsed.habits) && parsed.habits.length > 0 ? parsed.habits : def.habits;
+
+        return {
+          habits: savedHabits,
+          checks: { ...def.checks, ...(parsed.checks || {}) },
+          todos: mergedTodos,
+          sleep: mergedSleep,
+          finance: {
+            bankwestBalance:
+              parsed.finance?.bankwestBalance !== undefined && !isNaN(Number(parsed.finance.bankwestBalance))
+                ? Number(parsed.finance.bankwestBalance)
+                : def.finance.bankwestBalance,
+            weeklySpendBudget: 200,
+            transactions: mergedTx,
+          },
+          body: {
+            forecastWeight:
+              parsed.body?.forecastWeight !== undefined && parsed.body?.forecastWeight !== ''
+                ? Number(parsed.body.forecastWeight)
+                : def.body.forecastWeight,
+            daily: mergedDailyBody,
+          },
+        };
+      } catch (e) {
+        return def;
+      }
+    })();
+
+    let selectedDay = getTodayDayKey();
+    let currentTxType = 'spend';
+    let isEditingHabits = false;
+    let isEditingTodos = false;
+    let newHabitSelectedDays = DAYS.map((d) => d.key);
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Storage full — remove older screenshots to save');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Switch active day tab
+    function selectDay(dayKey) {
+      selectedDay = dayKey;
+      renderAll();
+    }
+
+    // Edit, Add & Delete Daily Habits Actions
+    function toggleEditHabitsMode() {
+      isEditingHabits = !isEditingHabits;
+      const btn = document.getElementById('editHabitsBtn');
+      const addPanel = document.getElementById('addHabitPanel');
+      if (isEditingHabits) {
+        btn.textContent = 'Done';
+        btn.className =
+          'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#3b82f6] text-white border border-[#3b82f6] transition-all';
+        addPanel.classList.remove('hidden');
+        renderNewHabitDaysGrid();
+      } else {
+        btn.textContent = 'Edit';
+        btn.className =
+          'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all';
+        addPanel.classList.add('hidden');
+      }
+      renderHabits();
+    }
+
+    function updateHabitLabel(habitId, newLabel) {
+      const trimmed = newLabel.trim();
+      if (!trimmed) return;
+      const habit = appState.habits.find((h) => h.id === habitId);
+      if (habit) {
+        habit.label = trimmed;
+        saveState();
+      }
+    }
+
+    function toggleHabitDay(habitId, dayKey) {
+      const habit = appState.habits.find((h) => h.id === habitId);
+      if (!habit) return;
+      const currentDays = Array.isArray(habit.days) ? [...habit.days] : DAYS.map((d) => d.key);
+      const idx = currentDays.indexOf(dayKey);
+      if (idx >= 0) {
+        if (currentDays.length === 1) {
+          showToast('At least one day must stay selected');
+          return;
+        }
+        currentDays.splice(idx, 1);
+      } else {
+        currentDays.push(dayKey);
+      }
+      const ordered = DAYS.map((d) => d.key).filter((k) => currentDays.includes(k));
+      if (ordered.length === DAYS.length) {
+        delete habit.days;
+      } else {
+        habit.days = ordered;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function setHabitAllDays(habitId) {
+      const habit = appState.habits.find((h) => h.id === habitId);
+      if (!habit) return;
+      delete habit.days;
+      saveState();
+      renderAll();
+    }
+
+    function moveHabit(index, direction) {
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= appState.habits.length) return;
+      const [moved] = appState.habits.splice(index, 1);
+      appState.habits.splice(targetIdx, 0, moved);
+      saveState();
+      renderHabits();
+    }
+
+    function renderNewHabitDaysGrid() {
+      const grid = document.getElementById('newHabitDaysGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      DAYS.forEach((d) => {
+        const active = newHabitSelectedDays.includes(d.key);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          const idx = newHabitSelectedDays.indexOf(d.key);
+          if (idx >= 0) {
+            if (newHabitSelectedDays.length === 1) {
+              showToast('Select at least one day');
+              return;
+            }
+            newHabitSelectedDays.splice(idx, 1);
+          } else {
+            newHabitSelectedDays.push(d.key);
+          }
+          renderNewHabitDaysGrid();
+        };
+        btn.className = `py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+          active
+            ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
+            : 'bg-[#0f1115] border-[#2a2f3d] text-[#6b7280]'
+        }`;
+        btn.textContent = d.short;
+        grid.appendChild(btn);
+      });
+    }
+
+    function toggleAllNewHabitDays() {
+      if (newHabitSelectedDays.length === DAYS.length) {
+        newHabitSelectedDays = ['MON'];
+      } else {
+        newHabitSelectedDays = DAYS.map((d) => d.key);
+      }
+      renderNewHabitDaysGrid();
+    }
+
+    function toggleHabitOptional(habitId) {
+      const habit = appState.habits.find((h) => h.id === habitId);
+      if (!habit) return;
+      habit.optional = !habit.optional;
+      if (habit.optional && !habit.badge) {
+        habit.badge = 'Optional';
+      }
+      saveState();
+      renderAll();
+    }
+
+    function addNewHabit() {
+      const input = document.getElementById('newHabitLabelInput');
+      const optEl = document.getElementById('newHabitOptional');
+      const label = input.value.trim();
+      if (!label) {
+        showToast('Enter a habit name first');
+        return;
+      }
+      const newHabit = {
+        id: 'habit_' + Date.now(),
+        label,
+      };
+      const orderedDays = DAYS.map((d) => d.key).filter((k) => newHabitSelectedDays.includes(k));
+      if (orderedDays.length > 0 && orderedDays.length < DAYS.length) {
+        newHabit.days = orderedDays;
+      }
+      if (optEl && optEl.checked) {
+        newHabit.optional = true;
+        newHabit.badge = 'Optional';
+      }
+      appState.habits.push(newHabit);
+      input.value = '';
+      newHabitSelectedDays = DAYS.map((d) => d.key);
+      renderNewHabitDaysGrid();
+      if (optEl) optEl.checked = false;
+      saveState();
+      renderAll();
+      showToast('Habit added');
+    }
+
+    function deleteHabit(habitId) {
+      appState.habits = appState.habits.filter((h) => h.id !== habitId);
+      saveState();
+      renderAll();
+      showToast('Habit deleted');
+    }
+
+    // To-Do's for the Day Actions (Add, Check, Edit Mode, Delete)
+    function toggleEditTodosMode() {
+      isEditingTodos = !isEditingTodos;
+      const btn = document.getElementById('editTodosBtn');
+      if (isEditingTodos) {
+        btn.textContent = 'Done';
+        btn.className =
+          'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#3b82f6] text-white border border-[#3b82f6] transition-all';
+      } else {
+        btn.textContent = 'Edit';
+        btn.className =
+          'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-all';
+      }
+      renderTodos();
+    }
+
+    function updateTodoText(todoId, newText) {
+      const trimmed = newText.trim();
+      if (!trimmed) return;
+      const list = appState.todos[selectedDay] || [];
+      const item = list.find((t) => t.id === todoId);
+      if (item) {
+        item.text = trimmed;
+        saveState();
+      }
+    }
+
+    function addTodo() {
+      const input = document.getElementById('newTodoInput');
+      const text = input.value.trim();
+      if (!text) {
+        showToast('Type a to-do task first');
+        return;
+      }
+      if (!appState.todos[selectedDay]) {
+        appState.todos[selectedDay] = [];
+      }
+      appState.todos[selectedDay].push({
+        id: Date.now(),
+        text,
+        done: false,
+      });
+      input.value = '';
+      saveState();
+      renderTodos();
+    }
+
+    function toggleTodo(todoId) {
+      if (isEditingTodos) return;
+      const list = appState.todos[selectedDay] || [];
+      const item = list.find((t) => t.id === todoId);
+      if (item) {
+        item.done = !item.done;
+        saveState();
+        renderTodos();
+      }
+    }
+
+    function deleteTodo(todoId) {
+      const list = appState.todos[selectedDay] || [];
+      appState.todos[selectedDay] = list.filter((t) => t.id !== todoId);
+      saveState();
+      renderTodos();
+      showToast('To-do removed');
+    }
+
+    // Update Wake Up or Bedtime value for selected day
+    function updateSleepTime(field, val) {
+      if (!appState.sleep[selectedDay]) {
+        appState.sleep[selectedDay] = { wakeTime: '', bedTime: '' };
+      }
+      appState.sleep[selectedDay][field] = val || '';
+      saveState();
+      renderHabits();
+      renderDayTabs();
+    }
+
+    function setTimeNow(field) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      updateSleepTime(field, `${hh}:${mm}`);
+    }
+
+    // Toggle habit checkbox for the active day
+    function toggleCheck(habitId) {
+      if (isEditingHabits) return;
+      if (!appState.checks[selectedDay]) {
+        appState.checks[selectedDay] = {};
+      }
+      appState.checks[selectedDay][habitId] = !appState.checks[selectedDay][habitId];
+      saveState();
+      renderAll();
+    }
+
+    // Bankwest Savings Balance & Cash Flow Actions
+    function updateBankwestBalance(rawVal) {
+      const parsed = parseFloat(rawVal);
+      if (isNaN(parsed) || parsed < 0) {
+        showToast('Enter a valid balance');
+        renderFinance();
+        return;
+      }
+      appState.finance.bankwestBalance = Math.round(parsed * 100) / 100;
+      saveState();
+      renderFinance();
+      showToast('Bankwest balance updated');
+    }
+
+    function setTxType(type) {
+      currentTxType = type;
+      const spendBtn = document.getElementById('txTypeSpendBtn');
+      const incomeBtn = document.getElementById('txTypeIncomeBtn');
+      if (type === 'spend') {
+        spendBtn.className =
+          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]';
+        incomeBtn.className =
+          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
+      } else {
+        incomeBtn.className =
+          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]';
+        spendBtn.className =
+          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
+      }
+    }
+
+    function addTransaction() {
+      const noteEl = document.getElementById('txNoteInput');
+      const amtEl = document.getElementById('txAmountInput');
+      const amount = parseFloat(amtEl.value);
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Enter a valid dollar amount');
+        return;
+      }
+      const note =
+        noteEl.value.trim() || (currentTxType === 'spend' ? 'Daily Expense' : 'Other Income');
+      if (!appState.finance.transactions[selectedDay]) {
+        appState.finance.transactions[selectedDay] = [];
+      }
+      appState.finance.transactions[selectedDay].push({
+        id: Date.now(),
+        type: currentTxType,
+        note,
+        amount: Math.round(amount * 100) / 100,
+      });
+      noteEl.value = '';
+      amtEl.value = '';
+      saveState();
+      renderFinance();
+    }
+
+    function deleteTransaction(txId) {
+      const list = appState.finance.transactions[selectedDay] || [];
+      appState.finance.transactions[selectedDay] = list.filter((tx) => tx.id !== txId);
+      saveState();
+      renderFinance();
+    }
+
+    function computeWeeklyFinanceTotals() {
+      let totalSpend = 0;
+      let totalOtherIncome = 0;
+      DAYS.forEach((d) => {
+        const list = appState.finance.transactions[d.key] || [];
+        list.forEach((tx) => {
+          if (tx.type === 'spend') totalSpend += Number(tx.amount) || 0;
+          if (tx.type === 'income') totalOtherIncome += Number(tx.amount) || 0;
+        });
+      });
+      const { daily, weekly } = calculateBankwestInterest(appState.finance.bankwestBalance);
+      const netWeekly = weekly + totalOtherIncome - totalSpend;
+      return { totalSpend, totalOtherIncome, dailyInterest: daily, weeklyInterest: weekly, netWeekly };
+    }
+
+    // Weight Stepper Helpers
+    function getMostRecentLoggedWeight() {
+      const selectedIdx = DAYS.findIndex((d) => d.key === selectedDay);
+      for (let i = selectedIdx - 1; i >= 0; i--) {
+        const w = appState.body.daily[DAYS[i].key]?.actualWeight;
+        if (w !== null && w !== undefined && !isNaN(w)) return Number(w);
+      }
+      for (let i = DAYS.length - 1; i >= 0; i--) {
+        const w = appState.body.daily[DAYS[i].key]?.actualWeight;
+        if (w !== null && w !== undefined && !isNaN(w)) return Number(w);
+      }
+      return BASELINE_WEIGHT;
+    }
+
+    function stepForecastWeight(delta) {
+      const current = Number(appState.body.forecastWeight) || 93.0;
+      appState.body.forecastWeight = Math.max(30, Math.round((current + delta) * 10) / 10);
+      saveState();
+      renderBody();
+    }
+
+    function stepActualWeight(delta) {
+      const dayEntry = appState.body.daily[selectedDay];
+      if (dayEntry.actualWeight === null || dayEntry.actualWeight === undefined) {
+        dayEntry.actualWeight = getMostRecentLoggedWeight();
+      } else {
+        dayEntry.actualWeight = Math.max(30, Math.round((Number(dayEntry.actualWeight) + delta) * 10) / 10);
+      }
+      saveState();
+      renderBody();
+    }
+
+    function clearActualWeight() {
+      appState.body.daily[selectedDay].actualWeight = null;
+      saveState();
+      renderBody();
+    }
+
+    // MyNetDiary Screenshot Upload & Removal
+    function handleScreenshotUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        appState.body.daily[selectedDay].screenshot = e.target.result;
+        saveState();
+        renderBody();
+        showToast('MyNetDiary screenshot attached');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeScreenshot() {
+      appState.body.daily[selectedDay].screenshot = '';
+      saveState();
+      renderBody();
+      showToast('Screenshot removed');
+    }
+
+    // Compute active habits for a given day (excluding BJJ on Fri-Sun or any day-restricted items)
+    function getHabitsForDay(dayKey) {
+      return appState.habits.filter((h) => !h.days || h.days.includes(dayKey));
+    }
+
+    function getDayCompletionStats(dayKey) {
+      const habitsForDay = getHabitsForDay(dayKey);
+      const dayChecks = appState.checks[dayKey] || {};
+      const daySleep = appState.sleep[dayKey] || {};
+      const requiredHabits = habitsForDay.filter((h) => !h.optional);
+      let completedCount = 0;
+      requiredHabits.forEach((h) => {
+        if (h.type === 'time') {
+          if (daySleep[h.field]) completedCount++;
+        } else if (dayChecks[h.id]) {
+          completedCount++;
+        }
+      });
+      const totalRequired = requiredHabits.length;
+      const pct = totalRequired > 0 ? Math.round((completedCount / totalRequired) * 100) : 0;
+      return { completedCount, totalRequired, pct };
+    }
+
+    // Render MON-SUN Day Switcher Tabs
+    function renderDayTabs() {
+      const container = document.getElementById('dayTabs');
+      const todayKey = getTodayDayKey();
+      container.innerHTML = '';
+
+      DAYS.forEach((day) => {
+        const isSelected = day.key === selectedDay;
+        const isToday = day.key === todayKey;
+        const stats = getDayCompletionStats(day.key);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectDay(day.key);
+        btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all duration-150 ${
+          isSelected
+            ? 'bg-[#3b82f6] border-[#3b82f6] text-white shadow-md shadow-[#3b82f6]/20'
+            : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af] hover:border-[#3b4256] hover:text-white'
+        }`;
+
+        btn.innerHTML = `
+          <span class="text-[11px] font-extrabold tracking-wide">${day.short}</span>
+          <span class="text-[10px] mt-0.5 font-semibold ${isSelected ? 'text-white/90' : 'text-[#6b7280]'}">
+            ${stats.completedCount}/${stats.totalRequired}
+          </span>
+          ${isToday ? `<span class="w-1.5 h-1.5 rounded-full mt-1 ${isSelected ? 'bg-white' : 'bg-[#10b981]'}"></span>` : '<span class="h-1.5 mt-1"></span>'}
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // Render Chronological Habit Checklist & Time Boxes
+    function renderHabits() {
+      const listEl = document.getElementById('habitList');
+      const habitsForDay = isEditingHabits ? appState.habits : getHabitsForDay(selectedDay);
+      const dayChecks = appState.checks[selectedDay] || {};
+      const daySleep = appState.sleep[selectedDay] || {};
+
+      listEl.innerHTML = '';
+
+      habitsForDay.forEach((habit, idx) => {
+        if (isEditingHabits) {
+          const editRow = document.createElement('div');
+          editRow.className =
+            'bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-3 flex flex-col gap-2.5';
+
+          const reorderControls = `
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onclick="moveHabit(${idx}, -1)"
+                ${idx === 0 ? 'disabled' : ''}
+                aria-label="Move up"
+                class="w-7 h-7 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-xs font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                onclick="moveHabit(${idx}, 1)"
+                ${idx === habitsForDay.length - 1 ? 'disabled' : ''}
+                aria-label="Move down"
+                class="w-7 h-7 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-xs font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
+              >
+                ↓
+              </button>
+            </div>
+          `;
+
+          if (habit.locked) {
+            editRow.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                ${reorderControls}
+                <input
+                  type="text"
+                  value="${escapeHtml(habit.label)}"
+                  onchange="updateHabitLabel('${habit.id}', this.value)"
+                  class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold text-white"
+                />
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d] shrink-0">
+                  Time Box
+                </span>
+              </div>
+            `;
+          } else {
+            const activeDays = Array.isArray(habit.days) ? habit.days : DAYS.map((d) => d.key);
+            const isAllDays = activeDays.length === DAYS.length;
+            const isOpt = Boolean(habit.optional);
+            const dayCheckboxesHtml = DAYS.map((d) => {
+              const checked = activeDays.includes(d.key);
+              return `
+                <label class="flex flex-col items-center justify-center py-1.5 rounded-lg border cursor-pointer select-none transition-all ${
+                  checked
+                    ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
+                    : 'bg-[#0f1115] border-[#2a2f3d] text-[#6b7280]'
+                }">
+                  <input
+                    type="checkbox"
+                    ${checked ? 'checked' : ''}
+                    onchange="toggleHabitDay('${habit.id}', '${d.key}')"
+                    class="sr-only"
+                  />
+                  <span class="text-[10px] font-extrabold">${d.short}</span>
+                </label>
+              `;
+            }).join('');
+
+            editRow.innerHTML = `
+              <div class="flex items-center gap-2">
+                ${reorderControls}
+                <input
+                  type="text"
+                  value="${escapeHtml(habit.label)}"
+                  onchange="updateHabitLabel('${habit.id}', this.value)"
+                  class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold text-white"
+                />
+                <button
+                  type="button"
+                  onclick="deleteHabit('${habit.id}')"
+                  class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold px-2.5 py-1.5 rounded-xl transition-all shrink-0"
+                >
+                  Delete
+                </button>
+              </div>
+              <div class="grid grid-cols-7 gap-1">
+                ${dayCheckboxesHtml}
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onclick="setHabitAllDays('${habit.id}')"
+                  class="px-2.5 py-1 rounded-lg border font-semibold transition-all ${
+                    isAllDays
+                      ? 'bg-[#10b981]/15 border-[#10b981]/40 text-[#10b981]'
+                      : 'bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white'
+                  }"
+                >
+                  ${isAllDays ? 'All 7 Days Active' : 'Select All Days'}
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleHabitOptional('${habit.id}')"
+                  class="px-2.5 py-1 rounded-lg border font-semibold transition-all ${
+                    isOpt
+                      ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#fcd34d]'
+                      : 'bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af]'
+                  }"
+                >
+                  ${isOpt ? 'Optional' : 'Required'}
+                </button>
+              </div>
+            `;
+          }
+          listEl.appendChild(editRow);
+          return;
+        }
+
+        // Render Time Input Box (Wake Up / Bedtime)
+        if (habit.type === 'time') {
+          const timeVal = daySleep[habit.field] || '';
+          const hasTime = Boolean(timeVal);
+          const timeCard = document.createElement('div');
+          timeCard.className = `w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl border transition-all ${
+            hasTime
+              ? 'bg-[#10b981]/10 border-[#10b981]/40'
+              : 'bg-[#181b22] border-[#2a2f3d]'
+          }`;
+
+          timeCard.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                hasTime ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#0f1115] border border-[#3b4256] text-[#9ca3af]'
+              }">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </span>
+              <span class="text-sm font-bold text-white truncate">${escapeHtml(habit.label)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input
+                type="time"
+                value="${escapeHtml(timeVal)}"
+                aria-label="${escapeHtml(habit.label)}"
+                onchange="updateSleepTime('${habit.field}', this.value)"
+                class="bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"
+              />
+              <button
+                type="button"
+                onclick="setTimeNow('${habit.field}')"
+                class="bg-[#0f1115] hover:bg-[#222630] active:scale-95 border border-[#2a2f3d] text-[#9ca3af] hover:text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition-all"
+              >
+                Now
+              </button>
+            </div>
+          `;
+          listEl.appendChild(timeCard);
+          return;
+        }
+
+        // Standard Habit Checkbox Row
+        const isChecked = Boolean(dayChecks[habit.id]);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.setAttribute('role', 'listitem');
+        row.onclick = () => toggleCheck(habit.id);
+
+        row.className = `w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border text-left transition-all duration-150 active:scale-[0.99] ${
+          isChecked
+            ? 'bg-[#10b981]/10 border-[#10b981]/40'
+            : habit.optional
+            ? 'bg-[#181b22]/60 border-dashed border-[#2a2f3d] hover:border-[#3b4256]'
+            : 'bg-[#181b22] border-[#2a2f3d] hover:border-[#3b4256]'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+              isChecked
+                ? 'bg-[#10b981] text-[#052e16]'
+                : 'bg-[#0f1115] border border-[#3b4256]'
+            }">
+              ${
+                isChecked
+                  ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                  : ''
+              }
+            </span>
+            <span class="text-sm font-semibold truncate ${
+              isChecked
+                ? 'line-through text-[#9ca3af]'
+                : habit.optional
+                ? 'text-[#9ca3af]'
+                : 'text-[#f3f4f6]'
+            }">
+              ${escapeHtml(habit.label)}
+            </span>
+          </div>
+          ${
+            habit.optional
+              ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d] shrink-0">${escapeHtml(
+                  habit.badge || 'Optional'
+                )}</span>`
+              : ''
+          }
+        `;
+
+        listEl.appendChild(row);
+      });
+
+      const stats = getDayCompletionStats(selectedDay);
+      document.getElementById('progressLabel').textContent = `${stats.completedCount} / ${stats.totalRequired} Completed`;
+      document.getElementById('progressPercent').textContent = `${stats.pct}%`;
+      document.getElementById('progressBar').style.width = `${stats.pct}%`;
+    }
+
+    // Render To-Do's for the Day Card
+    function renderTodos() {
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      document.getElementById('todoDaySubtitle').textContent = `${dayObj.full} One-Off Tasks`;
+
+      const todos = appState.todos[selectedDay] || [];
+      const doneCount = todos.filter((t) => t.done).length;
+      document.getElementById('todoCountBadge').textContent = `${doneCount} / ${todos.length} Done`;
+
+      const listEl = document.getElementById('todoList');
+      listEl.innerHTML = '';
+
+      if (todos.length === 0) {
+        listEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-2">No one-off to-do's added for ${dayObj.full} yet.</p>`;
+        return;
+      }
+
+      todos.forEach((todo) => {
+        if (isEditingTodos) {
+          const editRow = document.createElement('div');
+          editRow.className =
+            'flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[#2a2f3d] bg-[#0f1115]';
+          editRow.innerHTML = `
+            <input
+              type="text"
+              value="${escapeHtml(todo.text)}"
+              aria-label="Edit to-do task"
+              onchange="updateTodoText(${todo.id}, this.value)"
+              class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white"
+            />
+            <button
+              type="button"
+              onclick="deleteTodo(${todo.id})"
+              aria-label="Delete to-do"
+              class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold px-2.5 py-1.5 rounded-lg transition-all shrink-0"
+            >
+              Delete
+            </button>
+          `;
+          listEl.appendChild(editRow);
+          return;
+        }
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.onclick = () => toggleTodo(todo.id);
+        row.className = `w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99] ${
+          todo.done
+            ? 'bg-[#10b981]/10 border-[#10b981]/40'
+            : 'bg-[#0f1115] border-[#2a2f3d] hover:border-[#3b4256]'
+        }`;
+
+        row.innerHTML = `
+          <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+            todo.done
+              ? 'bg-[#10b981] text-[#052e16]'
+              : 'bg-[#181b22] border border-[#3b4256]'
+          }">
+            ${
+              todo.done
+                ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                : ''
+            }
+          </span>
+          <span class="text-xs font-semibold truncate ${
+            todo.done ? 'line-through text-[#9ca3af]' : 'text-[#f3f4f6]'
+          }">
+            ${escapeHtml(todo.text)}
+          </span>
+        `;
+
+        listEl.appendChild(row);
+      });
+    }
+
+    // Render Weekly Cash Flow Card
+    function renderFinance() {
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      const balInput = document.getElementById('bankwestBalanceInput');
+      if (document.activeElement !== balInput) {
+        balInput.value = Number(appState.finance.bankwestBalance).toFixed(2);
+      }
+
+      const totals = computeWeeklyFinanceTotals();
+      document.getElementById('dailyInterestSub').textContent = `$${totals.dailyInterest.toFixed(2)}/day • $${totals.weeklyInterest.toFixed(2)}/wk`;
+      document.getElementById('weeklyInterestDisplay').textContent = `$${totals.weeklyInterest.toFixed(2)}`;
+      document.getElementById('dailyInterestCardSub').textContent = `$${totals.dailyInterest.toFixed(2)}/day`;
+      document.getElementById('weeklySpendTotal').textContent = `$${totals.totalSpend.toFixed(2)}`;
+      document.getElementById('weeklyOtherIncomeTotal').textContent = `$${totals.totalOtherIncome.toFixed(2)}`;
+
+      const netBadge = document.getElementById('weeklyNetBadge');
+      const isPositive = totals.netWeekly >= 0;
+      netBadge.textContent = `${isPositive ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)} Net`;
+      netBadge.className = isPositive
+        ? 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
+        : 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/15 text-[#fca5a5] border border-[#ef4444]/30';
+
+      document.getElementById('txDayHeader').textContent = `${dayObj.full} Entries`;
+      const dayTxs = appState.finance.transactions[selectedDay] || [];
+      let dayNet = 0;
+      dayTxs.forEach((tx) => {
+        dayNet += tx.type === 'income' ? Number(tx.amount) : -Number(tx.amount);
+      });
+      document.getElementById('txDayNet').textContent = `${dayNet >= 0 ? '+' : '-'}$${Math.abs(dayNet).toFixed(2)} today`;
+
+      const txListEl = document.getElementById('txList');
+      txListEl.innerHTML = '';
+      if (dayTxs.length === 0) {
+        txListEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-1.5">No spend or income logged for ${dayObj.full}.</p>`;
+        return;
+      }
+
+      dayTxs.forEach((tx) => {
+        const isInc = tx.type === 'income';
+        const item = document.createElement('div');
+        item.className =
+          'flex items-center justify-between gap-2 bg-[#181b22] border border-[#2a2f3d] rounded-xl px-3 py-2';
+        item.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
+              isInc ? 'bg-[#3b82f6]/20 text-[#93c5fd]' : 'bg-[#ef4444]/20 text-[#fca5a5]'
+            }">
+              ${isInc ? 'INC' : 'EXP'}
+            </span>
+            <span class="text-xs font-semibold text-[#f3f4f6] truncate">${escapeHtml(tx.note)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-bold tabular-nums ${isInc ? 'text-[#3b82f6]' : 'text-white'}">
+              ${isInc ? '+' : '-'}$${Number(tx.amount).toFixed(2)}
+            </span>
+            <button
+              type="button"
+              onclick="deleteTransaction(${tx.id})"
+              aria-label="Delete entry"
+              class="text-[#6b7280] hover:text-[#ef4444] text-xs font-bold px-1"
+            >
+              ×
+            </button>
+          </div>
+        `;
+        txListEl.appendChild(item);
+      });
+    }
+
+    // Render Body & MyNetDiary Tracker Card
+    function renderBody() {
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      document.getElementById('bodyDaySubtitle').textContent = `${dayObj.full} Weigh-In & Calorie Log`;
+
+      const forecast = Number(appState.body.forecastWeight) || 93.0;
+      document.getElementById('forecastWeightDisplay').textContent = `${forecast.toFixed(1)} kg`;
+
+      const dayEntry = appState.body.daily[selectedDay] || { actualWeight: null, screenshot: '' };
+      const actualDisp = document.getElementById('actualWeightDisplay');
+      const clearBtn = document.getElementById('clearActualWeightBtn');
+      const badge = document.getElementById('weightDeltaBadge');
+
+      if (dayEntry.actualWeight !== null && dayEntry.actualWeight !== undefined && !isNaN(dayEntry.actualWeight)) {
+        const actual = Number(dayEntry.actualWeight);
+        actualDisp.textContent = `${actual.toFixed(1)} kg`;
+        actualDisp.className = 'text-sm font-extrabold text-white tabular-nums';
+        clearBtn.classList.remove('hidden');
+
+        const diff = Math.round((actual - forecast) * 10) / 10;
+        if (diff === 0) {
+          badge.textContent = 'On target (0.0 kg)';
+          badge.className =
+            'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30';
+        } else if (diff < 0) {
+          badge.textContent = `${diff.toFixed(1)} kg vs target`;
+          badge.className =
+            'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30';
+        } else {
+          badge.textContent = `+${diff.toFixed(1)} kg vs target`;
+          badge.className =
+            'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#f59e0b]/15 text-[#fcd34d] border border-[#f59e0b]/30';
+        }
+      } else {
+        actualDisp.textContent = '— kg';
+        actualDisp.className = 'text-sm font-extrabold text-[#9ca3af] tabular-nums';
+        clearBtn.classList.add('hidden');
+        badge.textContent = 'Not logged';
+        badge.className =
+          'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]';
+      }
+
+      const previewWrap = document.getElementById('screenshotPreviewWrap');
+      const previewImg = document.getElementById('screenshotPreviewImg');
+      const uploadText = document.getElementById('uploadLabelText');
+
+      if (dayEntry.screenshot) {
+        previewImg.src = dayEntry.screenshot;
+        previewWrap.classList.remove('hidden');
+        uploadText.textContent = 'Replace';
+      } else {
+        previewImg.src = '';
+        previewWrap.classList.add('hidden');
+        uploadText.textContent = 'Upload';
+      }
+    }
+
+    function renderAll() {
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      document.getElementById('activeDaySubtitle').textContent = `${dayObj.full}, ${dayObj.dateHint} • Week Overview`;
+      renderDayTabs();
+      renderHabits();
+      renderTodos();
+      renderFinance();
+      renderBody();
+    }
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Top-Right Copy Summary Handler
+    function copySummary() {
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      const stats = getDayCompletionStats(selectedDay);
+      const habitsForDay = getHabitsForDay(selectedDay);
+      const dayChecks = appState.checks[selectedDay] || {};
+      const daySleep = appState.sleep[selectedDay] || {};
+      const todos = appState.todos[selectedDay] || [];
+      const dayTxs = appState.finance.transactions[selectedDay] || [];
+      const totals = computeWeeklyFinanceTotals();
+      const dayBody = appState.body.daily[selectedDay] || {};
+      const forecastWt = Number(appState.body.forecastWeight || 93.0).toFixed(1);
+      const actualWt =
+        dayBody.actualWeight !== null && dayBody.actualWeight !== undefined
+          ? `${Number(dayBody.actualWeight).toFixed(1)} kg`
+          : 'Not logged';
+
+      const lines = [
+        `📋 DAILY CHECKLIST — ${dayObj.full.toUpperCase()} (${dayObj.dateHint})`,
+        `Progress: ${stats.completedCount}/${stats.totalRequired} (${stats.pct}%)`,
+        `Sleep: Wake ${daySleep.wakeTime || '—'} | Bed ${daySleep.bedTime || '—'}`,
+        ``,
+        `HABITS:`,
+      ];
+
+      habitsForDay.forEach((h) => {
+        if (h.type === 'time') return;
+        const checked = Boolean(dayChecks[h.id]);
+        const suffix = h.optional ? ` (${h.badge || 'Optional'})` : '';
+        lines.push(`${checked ? '✅' : '⬜'} ${h.label}${suffix}`);
+      });
+
+      if (todos.length > 0) {
+        lines.push(``, `TO-DO'S (${todos.filter((t) => t.done).length}/${todos.length}):`);
+        todos.forEach((t) => {
+          lines.push(`${t.done ? '✅' : '⬜'} ${t.text}`);
+        });
+      }
+
+      lines.push(
+        ``,
+        `BODY & MYNETDIARY:`,
+        `Weight: Actual ${actualWt} vs Forecast ${forecastWt} kg`,
+        `MyNetDiary: ${dayBody.screenshot ? 'Screenshot attached' : 'Not uploaded'}`,
+        ``,
+        `WEEKLY CASH FLOW (Bankwest $${Number(appState.finance.bankwestBalance).toFixed(2)} @ 5.50%):`,
+        `Interest: $${totals.dailyInterest.toFixed(2)}/day ($${totals.weeklyInterest.toFixed(2)}/wk) | Wk Spend: $${totals.totalSpend.toFixed(2)} / $200 | Other Inc: $${totals.totalOtherIncome.toFixed(2)} | Net: ${totals.netWeekly >= 0 ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)}`
+      );
+
+      if (dayTxs.length > 0) {
+        lines.push(`${dayObj.full} Entries:`);
+        dayTxs.forEach((tx) => {
+          lines.push(`• ${tx.type === 'income' ? '+' : '-'}$${Number(tx.amount).toFixed(2)} (${tx.note})`);
+        });
+      }
+
+      const summaryText = lines.join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = summaryText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const btnText = document.getElementById('copyBtnText');
+        btnText.textContent = 'Copied!';
+        showToast('Daily summary copied to clipboard');
+        setTimeout(() => {
+          btnText.textContent = 'Copy';
+        }, 1800);
+      } catch (e) {
+        showToast('Copy failed — try selecting manually');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
