@@ -800,13 +800,7 @@
         setSyncBadge('offline', 'Local Only');
         return null;
       }
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-        global: {
-          headers: {
-            'x-command-pin': pinValue || APP_PIN,
-          },
-        },
-      });
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       return supabaseClient;
     }
 
@@ -822,6 +816,7 @@
 
         if (error) {
           setSyncBadge('offline', 'Sync Blocked');
+          if (!silent) showToast('Supabase: ' + (error.message || 'Read blocked'));
           return;
         }
 
@@ -865,6 +860,7 @@
 
         if (error) {
           setSyncBadge('offline', 'Sync Error');
+          showToast('Supabase save error: ' + (error.message || 'Write blocked'));
           return;
         }
         lastSyncedTimestamp = nowIso;
