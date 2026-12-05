@@ -56,6 +56,7 @@
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -86,8 +87,49 @@
   </style>
 </head>
 <body class="min-h-screen bg-[#0f1115] text-[#f3f4f6] pb-12 selection:bg-[#3b82f6] selection:text-white">
+  <!-- PIN Lock Screen Overlay -->
+  <div
+    id="pinLockOverlay"
+    class="fixed inset-0 z-50 bg-[#0f1115] flex items-center justify-center px-4"
+  >
+    <div class="w-full max-w-xs bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-[#10b981]/15 border border-[#10b981]/40 text-[#10b981] flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 class="text-lg font-extrabold text-white tracking-tight">Command Centre</h2>
+      <p class="text-xs text-[#9ca3af] mt-1 mb-4">Enter your PIN to unlock &amp; sync</p>
+
+      <input
+        id="pinInput"
+        type="password"
+        inputmode="numeric"
+        maxlength="12"
+        placeholder="••••"
+        onkeydown="if(event.key==='Enter') submitPin()"
+        class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#10b981] focus:outline-none rounded-xl px-4 py-3 text-center text-lg font-extrabold tracking-[0.35em] text-white placeholder-[#4b5563] mb-2"
+      />
+      <p id="pinErrorMsg" class="hidden text-[11px] font-bold text-[#fca5a5] mb-2">Incorrect PIN — try again</p>
+
+      <label class="flex items-center justify-center gap-2 text-xs text-[#9ca3af] cursor-pointer select-none mb-4">
+        <input id="rememberDeviceCheckbox" type="checkbox" checked class="rounded bg-[#0f1115] border-[#2a2f3d] text-[#10b981]" />
+        <span>Keep unlocked on this device</span>
+      </label>
+
+      <button
+        type="button"
+        onclick="submitPin()"
+        class="w-full bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-extrabold text-sm py-2.5 rounded-xl transition-all"
+      >
+        Unlock
+      </button>
+    </div>
+  </div>
+
   <!-- Main Responsive Container -->
-  <div class="max-w-lg lg:max-w-6xl mx-auto px-4 lg:px-6 pt-4">
+  <div id="appShell" class="hidden max-w-lg lg:max-w-6xl mx-auto px-4 lg:px-6 pt-4">
     
     <!-- Sticky Header: Command Centre + Live Lena Countdown + MON-SUN Switcher + Copy -->
     <header class="sticky top-0 z-20 bg-[#0f1115]/95 backdrop-blur-md pb-3 pt-1 lg:py-3 border-b border-[#2a2f3d]/70 mb-5">
@@ -102,6 +144,13 @@
               <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span>
               <span id="lenaCountdownText">25 Weeks to Lena Arrives</span>
             </span>
+            <span
+              id="syncStatusBadge"
+              class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]"
+            >
+              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#9ca3af]"></span>
+              <span id="syncStatusText">Connecting...</span>
+            </span>
           </div>
           <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5">Saturday, Dec 5 • Week Overview</p>
         </div>
@@ -113,19 +162,34 @@
           id="dayTabs"
         ></nav>
 
-        <button
-          id="copyBtn"
-          type="button"
-          onclick="copySummary()"
-          class="order-2 lg:order-3 flex items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150 shrink-0"
-          aria-label="Copy daily summary"
-        >
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span id="copyBtnText">Copy</span>
-        </button>
+        <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="lockApp()"
+            title="Lock Command Centre"
+            class="flex items-center gap-1 bg-[#181b22] hover:bg-[#222630] active:scale-95 text-[#9ca3af] hover:text-white border border-[#2a2f3d] font-bold text-xs px-2.5 py-2 rounded-xl transition-all duration-150"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span class="hidden sm:inline">Lock</span>
+          </button>
+
+          <button
+            id="copyBtn"
+            type="button"
+            onclick="copySummary()"
+            class="flex items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150"
+            aria-label="Copy daily summary"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnText">Copy</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -700,9 +764,225 @@
   </div>
 
   <script>
+    // Security PIN & Supabase Live-Sync Config (Dedicated row 'command_centre' in app_sync)
+    const APP_PIN = '5362';
+    const PIN_STORAGE_KEY = 'command_centre_unlocked_v1';
+    const SUPABASE_URL = 'https://gddmuzdakwcfqsfhcexg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_UA9_V_hhjF3PKmHQF88wmg_GIEWMKt_';
+    const SYNC_ROW_ID = 'command_centre';
+
+    let supabaseClient = null;
+    let syncPushTimer = null;
+    let syncPollInterval = null;
+    let isApplyingRemoteUpdate = false;
+    let lastSyncedTimestamp = '';
+
+    function setSyncBadge(state, label) {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (!badge || !dot || !text) return;
+      text.textContent = label;
+      if (state === 'ok') {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981]';
+      } else if (state === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#3b82f6] animate-ping';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#fcd34d] border border-[#f59e0b]/35';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#f59e0b]';
+      }
+    }
+
+    function initSupabaseClient(pinValue) {
+      if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY) {
+        setSyncBadge('offline', 'Local Only');
+        return null;
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        global: {
+          headers: {
+            'x-command-pin': pinValue || APP_PIN,
+          },
+        },
+      });
+      return supabaseClient;
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!supabaseClient) return;
+      if (!silent) setSyncBadge('syncing', 'Syncing...');
+      try {
+        const { data, error } = await supabaseClient
+          .from('app_sync')
+          .select('data, updated_at')
+          .eq('id', SYNC_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          setSyncBadge('offline', 'Sync Blocked');
+          return;
+        }
+
+        if (data && data.data && Object.keys(data.data).length > 0) {
+          if (data.updated_at && data.updated_at !== lastSyncedTimestamp) {
+            isApplyingRemoteUpdate = true;
+            lastSyncedTimestamp = data.updated_at;
+            appState = normalizeLoadedState(data.data, false);
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            rolloverIncompleteTodos(false);
+            renderAll();
+            isApplyingRemoteUpdate = false;
+          }
+          setSyncBadge('ok', 'Live Sync');
+        } else {
+          // Seed initial cloud row with current local state
+          await pushToCloudNow();
+        }
+      } catch (err) {
+        setSyncBadge('offline', 'Offline · Local');
+      }
+    }
+
+    async function pushToCloudNow() {
+      if (!supabaseClient || isApplyingRemoteUpdate) return;
+      setSyncBadge('syncing', 'Saving...');
+      try {
+        const nowIso = new Date().toISOString();
+        const { error } = await supabaseClient
+          .from('app_sync')
+          .upsert(
+            {
+              id: SYNC_ROW_ID,
+              data: appState,
+              updated_at: nowIso,
+            },
+            { onConflict: 'id' }
+          );
+
+        if (error) {
+          setSyncBadge('offline', 'Sync Error');
+          return;
+        }
+        lastSyncedTimestamp = nowIso;
+        setSyncBadge('ok', 'Live Sync');
+      } catch (err) {
+        setSyncBadge('offline', 'Offline · Local');
+      }
+    }
+
+    function queueCloudSync() {
+      if (!supabaseClient || isApplyingRemoteUpdate) return;
+      clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(() => {
+        pushToCloudNow();
+      }, 450);
+    }
+
+    function subscribeRealtimeSync() {
+      if (!supabaseClient) return;
+
+      // Keep a lightweight HTTPS poll fallback (works in both sandboxed previews and standalone apps)
+      clearInterval(syncPollInterval);
+      syncPollInterval = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          pullFromCloud(true);
+        }
+      }, 15000);
+
+      // Skip WebSockets inside sandboxed iframe previews where wss:// is blocked
+      const isSandboxedPreview =
+        window.self !== window.top ||
+        location.protocol === 'blob:' ||
+        location.hostname.endsWith('.scf.usercontent.goog');
+
+      if (isSandboxedPreview) return;
+
+      try {
+        const channel = supabaseClient
+          .channel('command_centre_sync_channel')
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'app_sync',
+              filter: `id=eq.${SYNC_ROW_ID}`,
+            },
+            (payload) => {
+              const row = payload.new;
+              if (!row || !row.data || row.updated_at === lastSyncedTimestamp) return;
+              isApplyingRemoteUpdate = true;
+              lastSyncedTimestamp = row.updated_at;
+              appState = normalizeLoadedState(row.data, false);
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+              } catch (e) {}
+              rolloverIncompleteTodos(false);
+              renderAll();
+              isApplyingRemoteUpdate = false;
+              setSyncBadge('ok', 'Live Sync');
+            }
+          );
+
+        const subResult = channel.subscribe();
+        if (subResult && typeof subResult.catch === 'function') {
+          subResult.catch(() => {});
+        }
+      } catch (err) {
+        // Fallback HTTPS polling handles sync if WebSockets are unavailable
+      }
+    }
+
+    function unlockApp(pinValue, persistDevice) {
+      if (persistDevice) {
+        try {
+          localStorage.setItem(PIN_STORAGE_KEY, pinValue);
+        } catch (e) {}
+      }
+      document.getElementById('pinLockOverlay').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      initSupabaseClient(pinValue);
+      rolloverIncompleteTodos(false);
+      renderAll();
+      pullFromCloud(false).then(() => {
+        subscribeRealtimeSync();
+      });
+    }
+
+    function submitPin() {
+      const input = document.getElementById('pinInput');
+      const errEl = document.getElementById('pinErrorMsg');
+      const remember = document.getElementById('rememberDeviceCheckbox').checked;
+      const entered = (input.value || '').trim();
+
+      if (entered === APP_PIN) {
+        errEl.classList.add('hidden');
+        input.value = '';
+        unlockApp(entered, remember);
+      } else {
+        errEl.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    function lockApp() {
+      try {
+        localStorage.removeItem(PIN_STORAGE_KEY);
+      } catch (e) {}
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('pinLockOverlay').classList.remove('hidden');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinInput').focus();
+    }
+
     // Dynamically build MON-SUN with live calendar dates for the current week
-    const DAYS = (function buildCurrentWeekDays() {
-      const meta = [
+    const DAYS = (function buildWeekDays() {
+      const specs = [
         { key: 'MON', short: 'MON', full: 'Monday' },
         { key: 'TUE', short: 'TUE', full: 'Tuesday' },
         { key: 'WED', short: 'WED', full: 'Wednesday' },
@@ -712,52 +992,136 @@
         { key: 'SUN', short: 'SUN', full: 'Sunday' },
       ];
       const now = new Date();
-      const jsDay = now.getDay();
-      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+      const dayOfWeek = now.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-      return meta.map((d, idx) => {
-        const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+      return specs.map((spec, idx) => {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
         return {
-          ...d,
-          dateHint: `${months[dt.getMonth()]} ${dt.getDate()}`,
+          ...spec,
+          dateHint: `${months[d.getMonth()]} ${d.getDate()}`,
         };
       });
     })();
 
     const DEFAULT_HABITS = [
-      { id: 'wake_time', type: 'time', field: 'wakeTime', label: 'Wake Up', locked: true },
+      { id: 'wake_time', label: 'Wake Up', type: 'time', field: 'wakeTime', locked: true },
       { id: 'sun_water', label: 'Sun / Water' },
       { id: 'duo_chess_piano', label: 'Duo/Chess/Piano' },
       { id: 'breakfast', label: 'Breakfast' },
-      { id: 'shower_am', label: 'Shower' },
       { id: 'study_3h', label: 'Study 3 HRS', priority: true },
-      { id: 'gym_12pm', label: '12pm Gym' },
-      { id: 'tutor', label: 'Tutor', optional: true, badge: 'Unscheduled', priority: true },
-      { id: 'sing_didgeridoo', label: 'Sing/Didgeridoo' },
+      { id: 'lunch', label: 'Lunch' },
       { id: 'study_5h', label: 'Study 5 HRS', priority: true },
-      { id: 'bjj_530pm', label: '5:30pm BJJ', days: ['MON', 'TUE', 'WED', 'THU'] },
-      { id: 'shower_pm', label: '7pm Shower' },
+      { id: 'gym', label: 'Gym' },
       { id: 'dinner', label: 'Dinner' },
-      { id: 'bed_time', type: 'time', field: 'bedTime', label: 'Bedtime', locked: true },
-      { id: 'read', label: 'Read' },
+      { id: 'tutor', label: 'Tutor', priority: true },
+      { id: 'russian', label: 'Russian' },
+      { id: 'stretches', label: 'Stretches' },
+      { id: 'work', label: 'Work', optional: true, badge: 'Optional' },
+      { id: 'bed_time', label: 'Bedtime', type: 'time', field: 'bedTime', locked: true },
     ];
 
-    const STORAGE_KEY = 'growth_daily_habit_checklist_v5';
+    const STORAGE_KEY = 'command_centre_weekly_v6';
     const LEGACY_STORAGE_KEYS = [
-      'growth_daily_habit_checklist_v4',
-      'growth_daily_habit_checklist_v3',
-      'growth_daily_habit_checklist_v2',
+      'command_centre_weekly_v5',
+      'command_centre_weekly_v4',
+      'command_centre_weekly_v3',
+      'command_centre_weekly_v2',
     ];
-    const BASELINE_WEIGHT = 94.4;
     const BANKWEST_RATE = 0.055;
+    const BASELINE_WEIGHT = 93.0;
 
     function getLocalDateStamp(dateObj = new Date()) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const d = String(dateObj.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function normalizeLoadedState(parsed, migratedFromLegacy = false) {
+      const def = getDefaultState();
+      if (!parsed || typeof parsed !== 'object') return def;
+
+      const mergedDailyBody = { ...def.body.daily };
+      DAYS.forEach((d) => {
+        const prevDay = parsed.body?.daily?.[d.key] || {};
+        mergedDailyBody[d.key] = {
+          actualWeight:
+            prevDay.actualWeight !== undefined && prevDay.actualWeight !== '' && prevDay.actualWeight !== null
+              ? Number(prevDay.actualWeight)
+              : null,
+          screenshot: prevDay.screenshot || '',
+          ocrText: prevDay.ocrText || '',
+        };
+      });
+
+      const mergedTx = { ...def.finance.transactions };
+      DAYS.forEach((d) => {
+        mergedTx[d.key] = Array.isArray(parsed.finance?.transactions?.[d.key])
+          ? parsed.finance.transactions[d.key]
+          : [];
+      });
+
+      const mergedTodos = { ...def.todos };
+      DAYS.forEach((d) => {
+        mergedTodos[d.key] = Array.isArray(parsed.todos?.[d.key])
+          ? parsed.todos[d.key].map((t) => ({ ...t, priority: Boolean(t.priority) }))
+          : [];
+      });
+
+      const mergedMasterTodos = Array.isArray(parsed.masterTodos)
+        ? parsed.masterTodos.map((t) => ({ ...t, priority: Boolean(t.priority) }))
+        : [];
+
+      const mergedSleep = { ...def.sleep };
+      DAYS.forEach((d) => {
+        mergedSleep[d.key] = {
+          ...def.sleep[d.key],
+          ...(parsed.sleep && parsed.sleep[d.key] ? parsed.sleep[d.key] : {}),
+        };
+      });
+
+      const priorityIds = new Set(['study_3h', 'study_5h', 'tutor']);
+      const savedHabits =
+        Array.isArray(parsed.habits) && parsed.habits.length > 0
+          ? parsed.habits.map((h) => ({
+              ...h,
+              priority:
+                h.priority !== undefined
+                  ? Boolean(h.priority)
+                  : migratedFromLegacy && priorityIds.has(h.id),
+            }))
+          : def.habits;
+
+      return {
+        habits: savedHabits,
+        checks: { ...def.checks, ...(parsed.checks || {}) },
+        todos: mergedTodos,
+        masterTodos: mergedMasterTodos,
+        lastRolloverDate: parsed.lastRolloverDate || getLocalDateStamp(),
+        sleep: mergedSleep,
+        finance: {
+          bankwestBalance:
+            parsed.finance?.bankwestBalance !== undefined && !isNaN(Number(parsed.finance.bankwestBalance))
+              ? Number(parsed.finance.bankwestBalance)
+              : def.finance.bankwestBalance,
+          weeklySpendBudget: 200,
+          transactions: mergedTx,
+        },
+        body: {
+          forecastWeight:
+            parsed.body?.forecastWeight !== undefined && !isNaN(Number(parsed.body.forecastWeight))
+              ? Number(parsed.body.forecastWeight)
+              : def.body.forecastWeight,
+          daily: mergedDailyBody,
+        },
+        timeline:
+          Array.isArray(parsed.timeline) && parsed.timeline.length > 0
+            ? parsed.timeline
+            : def.timeline,
+      };
     }
 
     const DEFAULT_TIMELINE = [
@@ -882,86 +1246,7 @@
           }
         }
         if (!raw) return def;
-        const parsed = JSON.parse(raw);
-
-        const mergedDailyBody = { ...def.body.daily };
-        DAYS.forEach((d) => {
-          const prevDay = parsed.body?.daily?.[d.key] || {};
-          mergedDailyBody[d.key] = {
-            actualWeight:
-              prevDay.actualWeight !== undefined && prevDay.actualWeight !== '' && prevDay.actualWeight !== null
-                ? Number(prevDay.actualWeight)
-                : null,
-            screenshot: prevDay.screenshot || '',
-            ocrText: prevDay.ocrText || '',
-          };
-        });
-
-        const mergedTx = { ...def.finance.transactions };
-        DAYS.forEach((d) => {
-          mergedTx[d.key] = Array.isArray(parsed.finance?.transactions?.[d.key])
-            ? parsed.finance.transactions[d.key]
-            : [];
-        });
-
-        const mergedTodos = { ...def.todos };
-        DAYS.forEach((d) => {
-          mergedTodos[d.key] = Array.isArray(parsed.todos?.[d.key])
-            ? parsed.todos[d.key].map((t) => ({ ...t, priority: Boolean(t.priority) }))
-            : [];
-        });
-
-        const mergedMasterTodos = Array.isArray(parsed.masterTodos)
-          ? parsed.masterTodos.map((t) => ({ ...t, priority: Boolean(t.priority) }))
-          : [];
-
-        const mergedSleep = { ...def.sleep };
-        DAYS.forEach((d) => {
-          mergedSleep[d.key] = {
-            ...def.sleep[d.key],
-            ...(parsed.sleep && parsed.sleep[d.key] ? parsed.sleep[d.key] : {}),
-          };
-        });
-
-        const priorityIds = new Set(['study_3h', 'study_5h', 'tutor']);
-        const savedHabits =
-          Array.isArray(parsed.habits) && parsed.habits.length > 0
-            ? parsed.habits.map((h) => ({
-                ...h,
-                priority:
-                  h.priority !== undefined
-                    ? Boolean(h.priority)
-                    : migratedFromLegacy && priorityIds.has(h.id),
-              }))
-            : def.habits;
-
-        return {
-          habits: savedHabits,
-          checks: { ...def.checks, ...(parsed.checks || {}) },
-          todos: mergedTodos,
-          masterTodos: mergedMasterTodos,
-          lastRolloverDate: parsed.lastRolloverDate || getLocalDateStamp(),
-          sleep: mergedSleep,
-          finance: {
-            bankwestBalance:
-              parsed.finance?.bankwestBalance !== undefined && !isNaN(Number(parsed.finance.bankwestBalance))
-                ? Number(parsed.finance.bankwestBalance)
-                : def.finance.bankwestBalance,
-            weeklySpendBudget: 200,
-            transactions: mergedTx,
-          },
-          body: {
-            forecastWeight:
-              parsed.body?.forecastWeight !== undefined && !isNaN(Number(parsed.body.forecastWeight))
-                ? Number(parsed.body.forecastWeight)
-                : def.body.forecastWeight,
-            daily: mergedDailyBody,
-          },
-          timeline:
-            Array.isArray(parsed.timeline) && parsed.timeline.length > 0
-              ? parsed.timeline
-              : def.timeline,
-        };
+        return normalizeLoadedState(JSON.parse(raw), migratedFromLegacy);
       } catch (e) {
         return def;
       }
@@ -982,6 +1267,7 @@
       } catch (e) {
         showToast('Storage full — remove older screenshots to save');
       }
+      queueCloudSync();
     }
 
     function escapeHtml(str) {
@@ -2901,9 +3187,24 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      rolloverIncompleteTodos(false);
-      renderAll();
       scheduleMidnightRollover();
+      let savedPin = '';
+      try {
+        savedPin = localStorage.getItem(PIN_STORAGE_KEY) || '';
+      } catch (e) {}
+
+      if (savedPin === APP_PIN) {
+        unlockApp(savedPin, false);
+      } else {
+        const pinInput = document.getElementById('pinInput');
+        if (pinInput) pinInput.focus();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && supabaseClient) {
+        pullFromCloud(true);
+      }
     });
   </script>
 </body>
