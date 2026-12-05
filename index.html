@@ -85,12 +85,25 @@
       <!-- Left Column (6/12 on Desktop): Daily Completion + Boxed Chronological Habit Checklist -->
       <div class="lg:col-span-6 flex flex-col gap-3.5">
         <!-- Daily Progress Bar -->
-        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-3.5">
+        <section id="dailyCompletionCard" class="bg-[#181b22] border border-[#ef4444]/40 rounded-2xl p-3.5 transition-colors">
           <div class="flex items-center justify-between text-xs font-semibold mb-2">
-            <span class="text-[#9ca3af] uppercase tracking-wider">Daily Completion</span>
-            <div class="flex items-center gap-2.5">
-              <span id="progressLabel" class="text-white font-bold">0 / 12 Completed</span>
-              <span id="progressPercent" class="text-[#3b82f6] font-bold">0%</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[#9ca3af] uppercase tracking-wider">Daily Completion</span>
+              <span
+                id="priorityStatusPill"
+                class="hidden text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/45"
+              >
+                0 Priority Left
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                id="progressLabel"
+                class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40"
+              >
+                0 / 12 Completed
+              </span>
+              <span id="progressPercent" class="text-[#fca5a5] font-extrabold">0%</span>
               <button
                 id="editHabitsBtn"
                 type="button"
@@ -104,7 +117,7 @@
           <div class="w-full h-1.5 bg-[#0f1115] rounded-full overflow-hidden border border-[#2a2f3d]/60">
             <div
               id="progressBar"
-              class="h-full bg-gradient-to-r from-[#3b82f6] to-[#10b981] rounded-full transition-all duration-300"
+              class="h-full bg-[#ef4444] rounded-full transition-all duration-300"
               style="width: 0%"
             ></div>
           </div>
@@ -115,8 +128,9 @@
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-bold text-white uppercase tracking-wider">Daily Routine &amp; Habits</h2>
-              <p class="text-[11px] text-[#9ca3af] mt-0.5">Chronological check-ins &amp; sleep anchors</p>
+              <p class="text-[11px] text-[#9ca3af] mt-0.5">Priority items stay highlighted red until completed</p>
             </div>
+            <span class="text-[10px] font-bold text-[#9ca3af]">Tap ★ to toggle priority</span>
           </div>
 
           <div id="habitList" class="flex flex-col gap-2" role="list"></div>
@@ -140,7 +154,11 @@
                 + Add
               </button>
             </div>
-            <div class="flex items-center gap-4 text-[11px] text-[#9ca3af]">
+            <div class="flex flex-wrap items-center gap-4 text-[11px] text-[#9ca3af]">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="newHabitPriority" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d] text-[#ef4444]" />
+                <span class="text-[#fca5a5] font-semibold">High Priority</span>
+              </label>
               <label class="flex items-center gap-1.5 cursor-pointer">
                 <input id="newHabitOptional" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d] text-[#3b82f6]" />
                 <span>Optional / Unscheduled</span>
@@ -167,14 +185,14 @@
       <div class="lg:col-span-6 flex flex-col justify-between gap-3.5">
         
         <!-- Card 1: To-Do's for the Day -->
-        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="To-Do's for the Day">
+        <section id="todoCard" class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 transition-colors" aria-label="To-Do's for the Day">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-bold text-white uppercase tracking-wider">To-Do's for the Day</h2>
               <p id="todoDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday One-Off Tasks</p>
             </div>
             <div class="flex items-center gap-2">
-              <span id="todoCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
+              <span id="todoCountBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
                 0 / 0 Done
               </span>
               <button
@@ -196,6 +214,15 @@
               onkeydown="if(event.key==='Enter') addTodo()"
               class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
             />
+            <button
+              id="newTodoPriorityBtn"
+              type="button"
+              onclick="toggleNewTodoPriority()"
+              title="Mark new task as Priority"
+              class="px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white shrink-0"
+            >
+              ★
+            </button>
             <button
               type="button"
               onclick="addTodo()"
@@ -327,14 +354,14 @@
         </section>
 
         <!-- Card 3: Body & MyNetDiary Tracker -->
-        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 flex-1 flex flex-col justify-between" aria-label="Body and MyNetDiary Tracker">
+        <section id="bodyCard" class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 flex-1 flex flex-col justify-between transition-colors" aria-label="Body and MyNetDiary Tracker">
           <div>
             <div class="flex items-center justify-between mb-3">
               <div>
                 <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body &amp; MyNetDiary</h2>
                 <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday Weigh-In &amp; Calorie Log</p>
               </div>
-              <span id="weightDeltaBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
+              <span id="weightDeltaBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/15 text-[#fca5a5] border border-[#ef4444]/40">
                 Not logged
               </span>
             </div>
@@ -368,7 +395,7 @@
               </div>
 
               <!-- Daily Actual Weight -->
-              <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <div id="actualWeightBox" class="bg-[#0f1115] border border-[#ef4444]/40 rounded-xl p-2.5 transition-colors">
                 <div class="flex items-center justify-between mb-1.5">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Actual Wt</span>
                   <button
@@ -389,7 +416,7 @@
                   >
                     −
                   </button>
-                  <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#9ca3af] tabular-nums">— kg</span>
+                  <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#fca5a5] tabular-nums">— kg</span>
                   <button
                     type="button"
                     onclick="stepActualWeight(0.1)"
@@ -403,10 +430,15 @@
             </div>
 
             <!-- MyNetDiary Daily Screenshot Import Box -->
-            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
+            <div id="mynetdiaryBox" class="bg-[#0f1115] border border-[#ef4444]/40 rounded-xl p-3 transition-colors">
               <div class="flex items-center justify-between">
                 <div>
-                  <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
+                    <span id="mynetdiaryStatusPill" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40">
+                      Missing
+                    </span>
+                  </div>
                   <p id="ocrStatusSubtitle" class="text-[10px] text-[#9ca3af] mt-0.5">Auto-reads calories, macros &amp; food items for Copy</p>
                 </div>
                 <label
@@ -603,11 +635,11 @@
       { id: 'duo_chess_piano', label: 'Duo/Chess/Piano' },
       { id: 'breakfast', label: 'Breakfast' },
       { id: 'shower_am', label: 'Shower' },
-      { id: 'study_3h', label: 'Study 3 HRS' },
+      { id: 'study_3h', label: 'Study 3 HRS', priority: true },
       { id: 'gym_12pm', label: '12pm Gym' },
-      { id: 'tutor', label: 'Tutor', optional: true, badge: 'Unscheduled' },
+      { id: 'tutor', label: 'Tutor', optional: true, badge: 'Unscheduled', priority: true },
       { id: 'sing_didgeridoo', label: 'Sing/Didgeridoo' },
-      { id: 'study_5h', label: 'Study 5 HRS' },
+      { id: 'study_5h', label: 'Study 5 HRS', priority: true },
       { id: 'bjj_530pm', label: '5:30pm BJJ', days: ['MON', 'TUE', 'WED', 'THU'] },
       { id: 'shower_pm', label: '7pm Shower' },
       { id: 'dinner', label: 'Dinner' },
@@ -615,8 +647,12 @@
       { id: 'read', label: 'Read' },
     ];
 
-    const STORAGE_KEY = 'growth_daily_habit_checklist_v4';
-    const LEGACY_STORAGE_KEYS = ['growth_daily_habit_checklist_v3', 'growth_daily_habit_checklist_v2'];
+    const STORAGE_KEY = 'growth_daily_habit_checklist_v5';
+    const LEGACY_STORAGE_KEYS = [
+      'growth_daily_habit_checklist_v4',
+      'growth_daily_habit_checklist_v3',
+      'growth_daily_habit_checklist_v2',
+    ];
     const BASELINE_WEIGHT = 94.4;
     const BANKWEST_RATE = 0.055;
 
@@ -712,13 +748,13 @@
         body: {
           forecastWeight: 93.0,
           daily: {
-            MON: { actualWeight: null, screenshot: '' },
-            TUE: { actualWeight: null, screenshot: '' },
-            WED: { actualWeight: null, screenshot: '' },
-            THU: { actualWeight: null, screenshot: '' },
-            FRI: { actualWeight: null, screenshot: '' },
-            SAT: { actualWeight: null, screenshot: '' },
-            SUN: { actualWeight: null, screenshot: '' },
+            MON: { actualWeight: null, screenshot: '', ocrText: '' },
+            TUE: { actualWeight: null, screenshot: '', ocrText: '' },
+            WED: { actualWeight: null, screenshot: '', ocrText: '' },
+            THU: { actualWeight: null, screenshot: '', ocrText: '' },
+            FRI: { actualWeight: null, screenshot: '', ocrText: '' },
+            SAT: { actualWeight: null, screenshot: '', ocrText: '' },
+            SUN: { actualWeight: null, screenshot: '', ocrText: '' },
           },
         },
         timeline: DEFAULT_TIMELINE.map((r) => ({ ...r })),
@@ -729,10 +765,14 @@
       const def = getDefaultState();
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
+        let migratedFromLegacy = false;
         if (!raw) {
           for (const legacyKey of LEGACY_STORAGE_KEYS) {
             raw = localStorage.getItem(legacyKey);
-            if (raw) break;
+            if (raw) {
+              migratedFromLegacy = true;
+              break;
+            }
           }
         }
         if (!raw) return def;
@@ -760,7 +800,9 @@
 
         const mergedTodos = { ...def.todos };
         DAYS.forEach((d) => {
-          mergedTodos[d.key] = Array.isArray(parsed.todos?.[d.key]) ? parsed.todos[d.key] : [];
+          mergedTodos[d.key] = Array.isArray(parsed.todos?.[d.key])
+            ? parsed.todos[d.key].map((t) => ({ ...t, priority: Boolean(t.priority) }))
+            : [];
         });
 
         const mergedSleep = { ...def.sleep };
@@ -771,8 +813,17 @@
           };
         });
 
+        const priorityIds = new Set(['study_3h', 'study_5h', 'tutor']);
         const savedHabits =
-          Array.isArray(parsed.habits) && parsed.habits.length > 0 ? parsed.habits : def.habits;
+          Array.isArray(parsed.habits) && parsed.habits.length > 0
+            ? parsed.habits.map((h) => ({
+                ...h,
+                priority:
+                  h.priority !== undefined
+                    ? Boolean(h.priority)
+                    : migratedFromLegacy && priorityIds.has(h.id),
+              }))
+            : def.habits;
 
         return {
           habits: savedHabits,
@@ -809,6 +860,7 @@
     let isEditingHabits = false;
     let isEditingTodos = false;
     let isEditingTimeline = false;
+    let newTodoPriority = false;
     let newHabitSelectedDays = DAYS.map((d) => d.key);
 
     function saveState() {
@@ -955,9 +1007,20 @@
       renderAll();
     }
 
+    function toggleHabitPriority(habitId, event) {
+      if (event) event.stopPropagation();
+      const habit = appState.habits.find((h) => h.id === habitId);
+      if (!habit || habit.locked) return;
+      habit.priority = !habit.priority;
+      saveState();
+      renderAll();
+      showToast(habit.priority ? 'Marked as Priority' : 'Priority removed');
+    }
+
     function addNewHabit() {
       const input = document.getElementById('newHabitLabelInput');
       const optEl = document.getElementById('newHabitOptional');
+      const prioEl = document.getElementById('newHabitPriority');
       const label = input.value.trim();
       if (!label) {
         showToast('Enter a habit name first');
@@ -966,6 +1029,7 @@
       const newHabit = {
         id: 'habit_' + Date.now(),
         label,
+        priority: Boolean(prioEl && prioEl.checked),
       };
       const orderedDays = DAYS.map((d) => d.key).filter((k) => newHabitSelectedDays.includes(k));
       if (orderedDays.length > 0 && orderedDays.length < DAYS.length) {
@@ -980,6 +1044,7 @@
       newHabitSelectedDays = DAYS.map((d) => d.key);
       renderNewHabitDaysGrid();
       if (optEl) optEl.checked = false;
+      if (prioEl) prioEl.checked = false;
       saveState();
       renderAll();
       showToast('Habit added');
@@ -993,6 +1058,27 @@
     }
 
     // To-Do's for the Day Actions
+    function toggleNewTodoPriority() {
+      newTodoPriority = !newTodoPriority;
+      const btn = document.getElementById('newTodoPriorityBtn');
+      if (!btn) return;
+      btn.className = newTodoPriority
+        ? 'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5] shrink-0'
+        : 'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white shrink-0';
+    }
+
+    function toggleTodoPriority(todoId, event) {
+      if (event) event.stopPropagation();
+      const list = appState.todos[selectedDay] || [];
+      const item = list.find((t) => t.id === todoId);
+      if (item) {
+        item.priority = !item.priority;
+        saveState();
+        renderTodos();
+        showToast(item.priority ? 'To-do marked Priority' : 'Priority removed');
+      }
+    }
+
     function toggleEditTodosMode() {
       isEditingTodos = !isEditingTodos;
       const btn = document.getElementById('editTodosBtn');
@@ -1033,8 +1119,12 @@
         id: Date.now(),
         text,
         done: false,
+        priority: newTodoPriority,
       });
       input.value = '';
+      if (newTodoPriority) {
+        toggleNewTodoPriority();
+      }
       saveState();
       renderTodos();
     }
@@ -1227,7 +1317,6 @@
 
       const fullBlob = rawLines.join(' ');
 
-      // 1. Extract top bar: Calorie Budget / Eaten / Left
       let calSummary = '';
       const topBarMatch = fullBlob.match(/Calorie\s*Budget\s*Eaten\s*Left[^\d]{0,20}([\d,]{3,5})\s+([\d,]{1,4})\s+([\d,]{1,4})/i);
       if (topBarMatch) {
@@ -1237,7 +1326,6 @@
         if (calMatch) calSummary = `${calMatch[1]} kcal`;
       }
 
-      // 2. Extract bottom/table macro totals (Carbs, Protein, Total Fat, Sat Fat, Fiber, Sugars, Salt)
       const macroParts = [];
       if (calSummary) macroParts.push(`Calories: ${calSummary}`);
 
@@ -1262,7 +1350,6 @@
       if (fiberMatch && Number(fiberMatch[1]) > 0) macroParts.push(`Fibre: ${fiberMatch[1]}g`);
       if (saltMatch && Number(saltMatch[1]) > 0) macroParts.push(`Salt/Sodium: ${saltMatch[1]}`);
 
-      // 3. Filter out browser tabs, URLs, navigation bars, and empty meal headers to keep actual food rows
       const junkPatterns = [
         /https?:\/\/|www\.|\.com|\.au|\.do/i,
         /\bx\b.*\bx\b/i,
@@ -1396,7 +1483,14 @@
       });
       const totalRequired = requiredHabits.length;
       const pct = totalRequired > 0 ? Math.round((completedCount / totalRequired) * 100) : 0;
-      return { completedCount, totalRequired, pct };
+
+      const priorityHabits = habitsForDay.filter((h) => h.priority && h.type !== 'time');
+      let priorityRemaining = 0;
+      priorityHabits.forEach((h) => {
+        if (!dayChecks[h.id]) priorityRemaining++;
+      });
+
+      return { completedCount, totalRequired, pct, priorityRemaining, totalPriority: priorityHabits.length };
     }
 
     function renderDayTabs() {
@@ -1408,6 +1502,10 @@
         const isSelected = day.key === selectedDay;
         const isToday = day.key === todayKey;
         const stats = getDayCompletionStats(day.key);
+        const dayTodos = appState.todos[day.key] || [];
+        const hasPendingTodos = dayTodos.some((t) => !t.done);
+        const allRequiredDone = stats.completedCount === stats.totalRequired && stats.totalRequired > 0;
+        const hasUrgentPending = (isToday || isSelected) && (!allRequiredDone || hasPendingTodos || stats.priorityRemaining > 0);
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1415,15 +1513,33 @@
         btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all duration-150 ${
           isSelected
             ? 'bg-[#3b82f6] border-[#3b82f6] text-white shadow-md shadow-[#3b82f6]/20'
+            : allRequiredDone && !hasPendingTodos
+            ? 'bg-[#10b981]/10 border-[#10b981]/40 text-[#10b981] hover:border-[#10b981]'
+            : hasUrgentPending
+            ? 'bg-[#ef4444]/10 border-[#ef4444]/40 text-[#fca5a5] hover:border-[#ef4444]'
             : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af] hover:border-[#3b4256] hover:text-white'
         }`;
 
         btn.innerHTML = `
           <span class="text-[11px] font-extrabold tracking-wide">${day.short}</span>
-          <span class="text-[10px] mt-0.5 font-semibold ${isSelected ? 'text-white/90' : 'text-[#6b7280]'}">
+          <span class="text-[10px] mt-0.5 font-bold ${
+            isSelected
+              ? 'text-white/95'
+              : allRequiredDone
+              ? 'text-[#10b981]'
+              : hasUrgentPending
+              ? 'text-[#fca5a5]'
+              : 'text-[#6b7280]'
+          }">
             ${stats.completedCount}/${stats.totalRequired}
           </span>
-          ${isToday ? `<span class="w-1.5 h-1.5 rounded-full mt-1 ${isSelected ? 'bg-white' : 'bg-[#10b981]'}"></span>` : '<span class="h-1.5 mt-1"></span>'}
+          ${
+            isToday
+              ? `<span class="w-1.5 h-1.5 rounded-full mt-1 ${
+                  isSelected ? 'bg-white' : allRequiredDone && !hasPendingTodos ? 'bg-[#10b981]' : 'bg-[#ef4444]'
+                }"></span>`
+              : '<span class="h-1.5 mt-1"></span>'
+          }
         `;
         container.appendChild(btn);
       });
@@ -1486,6 +1602,7 @@
             const activeDays = Array.isArray(habit.days) ? habit.days : DAYS.map((d) => d.key);
             const isAllDays = activeDays.length === DAYS.length;
             const isOpt = Boolean(habit.optional);
+            const isPrio = Boolean(habit.priority);
             const dayCheckboxesHtml = DAYS.map((d) => {
               const checked = activeDays.includes(d.key);
               return `
@@ -1525,7 +1642,7 @@
               <div class="grid grid-cols-7 gap-1">
                 ${dayCheckboxesHtml}
               </div>
-              <div class="flex items-center justify-between gap-2 text-[10px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
                 <button
                   type="button"
                   onclick="setHabitAllDays('${habit.id}')"
@@ -1537,17 +1654,30 @@
                 >
                   ${isAllDays ? 'All 7 Days Active' : 'Select All Days'}
                 </button>
-                <button
-                  type="button"
-                  onclick="toggleHabitOptional('${habit.id}')"
-                  class="px-2 py-0.5 rounded-md border font-semibold transition-all ${
-                    isOpt
-                      ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#fcd34d]'
-                      : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
-                  }"
-                >
-                  ${isOpt ? 'Optional' : 'Required'}
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="toggleHabitPriority('${habit.id}')"
+                    class="px-2 py-0.5 rounded-md border font-bold transition-all ${
+                      isPrio
+                        ? 'bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]'
+                        : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
+                    }"
+                  >
+                    ${isPrio ? '★ Priority' : '☆ Normal'}
+                  </button>
+                  <button
+                    type="button"
+                    onclick="toggleHabitOptional('${habit.id}')"
+                    class="px-2 py-0.5 rounded-md border font-semibold transition-all ${
+                      isOpt
+                        ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#fcd34d]'
+                        : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
+                    }"
+                  >
+                    ${isOpt ? 'Optional' : 'Required'}
+                  </button>
+                </div>
               </div>
             `;
           }
@@ -1562,21 +1692,26 @@
           const timeCard = document.createElement('div');
           timeCard.className = `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-all ${
             hasTime
-              ? 'bg-[#10b981]/10 border-[#10b981]/40'
-              : 'bg-[#0f1115] border-[#2a2f3d]'
+              ? 'bg-[#10b981]/10 border-[#10b981]/45'
+              : 'bg-[#ef4444]/10 border-[#ef4444]/40'
           }`;
 
           timeCard.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
-                hasTime ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#181b22] border border-[#3b4256] text-[#9ca3af]'
+                hasTime ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#ef4444]/20 border border-[#ef4444]/50 text-[#fca5a5]'
               }">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
               </span>
-              <span class="text-xs font-bold text-white truncate">${escapeHtml(habit.label)}</span>
+              <span class="text-xs font-bold ${hasTime ? 'text-white' : 'text-[#fecaca]'} truncate">${escapeHtml(habit.label)}</span>
+              ${
+                !hasTime
+                  ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40 shrink-0">Log Time</span>'
+                  : ''
+              }
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <input
@@ -1599,27 +1734,48 @@
           return;
         }
 
-        // Inner Habit Checkbox Box
+        // Inner Habit Checkbox Box with Priority & Incomplete Urgency Styling
         const isChecked = Boolean(dayChecks[habit.id]);
-        const row = document.createElement('button');
-        row.type = 'button';
+        const isPriority = Boolean(habit.priority);
+
+        const row = document.createElement('div');
         row.setAttribute('role', 'listitem');
         row.onclick = () => toggleCheck(habit.id);
 
-        row.className = `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-150 active:scale-[0.99] ${
-          isChecked
-            ? 'bg-[#10b981]/10 border-[#10b981]/40'
-            : habit.optional
-            ? 'bg-[#0f1115]/60 border-dashed border-[#2a2f3d] hover:border-[#3b4256]'
-            : 'bg-[#0f1115] border-[#2a2f3d] hover:border-[#3b4256]'
-        }`;
+        let containerClasses = '';
+        if (isChecked) {
+          containerClasses = 'bg-[#10b981]/12 border-[#10b981]/45';
+        } else if (isPriority) {
+          containerClasses = 'bg-[#ef4444]/15 border-[#ef4444]/65 shadow-sm shadow-[#ef4444]/10 hover:border-[#ef4444]';
+        } else if (habit.optional) {
+          containerClasses = 'bg-[#0f1115]/60 border-dashed border-[#2a2f3d] hover:border-[#3b4256]';
+        } else {
+          containerClasses = 'bg-[#0f1115] border-[#ef4444]/35 hover:border-[#ef4444]/60';
+        }
+
+        row.className = `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border cursor-pointer select-none transition-all duration-150 active:scale-[0.99] ${containerClasses}`;
+
+        const priorityBadgeHtml =
+          isPriority && !isChecked
+            ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444] text-white shrink-0">Priority</span>'
+            : isPriority && isChecked
+            ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#10b981]/25 text-[#10b981] border border-[#10b981]/40 shrink-0">Priority Done</span>'
+            : '';
+
+        const optionalBadgeHtml = habit.optional
+          ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] shrink-0">${escapeHtml(
+              habit.badge || 'Optional'
+            )}</span>`
+          : '';
 
         row.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
               isChecked
                 ? 'bg-[#10b981] text-[#052e16]'
-                : 'bg-[#181b22] border border-[#3b4256]'
+                : isPriority
+                ? 'bg-[#ef4444]/25 border-2 border-[#ef4444]'
+                : 'bg-[#181b22] border border-[#ef4444]/50'
             }">
               ${
                 isChecked
@@ -1627,32 +1783,81 @@
                   : ''
               }
             </span>
-            <span class="text-xs font-semibold truncate ${
+            <span class="text-xs truncate ${
               isChecked
-                ? 'line-through text-[#9ca3af]'
+                ? 'line-through font-semibold text-[#9ca3af]'
+                : isPriority
+                ? 'font-extrabold text-white'
                 : habit.optional
-                ? 'text-[#9ca3af]'
-                : 'text-[#f3f4f6]'
+                ? 'font-semibold text-[#d1d5db]'
+                : 'font-semibold text-[#f3f4f6]'
             }">
               ${escapeHtml(habit.label)}
             </span>
           </div>
-          ${
-            habit.optional
-              ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] shrink-0">${escapeHtml(
-                  habit.badge || 'Optional'
-                )}</span>`
-              : ''
-          }
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${priorityBadgeHtml}
+            ${optionalBadgeHtml}
+            <button
+              type="button"
+              onclick="toggleHabitPriority('${habit.id}', event)"
+              title="${isPriority ? 'Remove Priority' : 'Mark as Priority'}"
+              class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
+                isPriority
+                  ? 'text-[#ef4444] bg-[#ef4444]/15 hover:bg-[#ef4444]/25'
+                  : 'text-[#6b7280] hover:text-[#fca5a5] hover:bg-[#181b22]'
+              }"
+            >
+              ${isPriority ? '★' : '☆'}
+            </button>
+          </div>
         `;
 
         listEl.appendChild(row);
       });
 
       const stats = getDayCompletionStats(selectedDay);
-      document.getElementById('progressLabel').textContent = `${stats.completedCount} / ${stats.totalRequired} Completed`;
-      document.getElementById('progressPercent').textContent = `${stats.pct}%`;
-      document.getElementById('progressBar').style.width = `${stats.pct}%`;
+      const allDone = stats.completedCount === stats.totalRequired && stats.totalRequired > 0;
+      const cardEl = document.getElementById('dailyCompletionCard');
+      const labelEl = document.getElementById('progressLabel');
+      const pctEl = document.getElementById('progressPercent');
+      const barEl = document.getElementById('progressBar');
+      const prioPill = document.getElementById('priorityStatusPill');
+
+      labelEl.textContent = `${stats.completedCount} / ${stats.totalRequired} Completed`;
+      pctEl.textContent = `${stats.pct}%`;
+      barEl.style.width = `${stats.pct}%`;
+
+      if (allDone) {
+        cardEl.className = 'bg-[#181b22] border border-[#10b981]/50 rounded-2xl p-3.5 transition-colors';
+        labelEl.className =
+          'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/45';
+        pctEl.className = 'text-[#10b981] font-extrabold';
+        barEl.className = 'h-full bg-[#10b981] rounded-full transition-all duration-300';
+      } else {
+        cardEl.className = 'bg-[#181b22] border border-[#ef4444]/45 rounded-2xl p-3.5 transition-colors';
+        labelEl.className =
+          'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/45';
+        pctEl.className = 'text-[#fca5a5] font-extrabold';
+        barEl.className = 'h-full bg-gradient-to-r from-[#ef4444] to-[#f59e0b] rounded-full transition-all duration-300';
+      }
+
+      if (prioPill) {
+        if (stats.totalPriority > 0) {
+          prioPill.classList.remove('hidden');
+          if (stats.priorityRemaining > 0) {
+            prioPill.textContent = `${stats.priorityRemaining} Priority Left`;
+            prioPill.className =
+              'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#ef4444] text-white';
+          } else {
+            prioPill.textContent = 'Priorities Done';
+            prioPill.className =
+              'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
+          }
+        } else {
+          prioPill.classList.add('hidden');
+        }
+      }
     }
 
     function renderTodos() {
@@ -1661,7 +1866,24 @@
 
       const todos = appState.todos[selectedDay] || [];
       const doneCount = todos.filter((t) => t.done).length;
-      document.getElementById('todoCountBadge').textContent = `${doneCount} / ${todos.length} Done`;
+      const badgeEl = document.getElementById('todoCountBadge');
+      const cardEl = document.getElementById('todoCard');
+
+      badgeEl.textContent = `${doneCount} / ${todos.length} Done`;
+
+      if (todos.length === 0) {
+        badgeEl.className =
+          'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]';
+        cardEl.className = 'bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 transition-colors';
+      } else if (doneCount === todos.length) {
+        badgeEl.className =
+          'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/45';
+        cardEl.className = 'bg-[#181b22] border border-[#10b981]/45 rounded-2xl p-4 transition-colors';
+      } else {
+        badgeEl.className =
+          'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/50';
+        cardEl.className = 'bg-[#181b22] border border-[#ef4444]/45 rounded-2xl p-4 transition-colors';
+      }
 
       const listEl = document.getElementById('todoList');
       listEl.innerHTML = '';
@@ -1697,32 +1919,61 @@
           return;
         }
 
-        const row = document.createElement('button');
-        row.type = 'button';
+        const isPriority = Boolean(todo.priority);
+        const row = document.createElement('div');
         row.onclick = () => toggleTodo(todo.id);
-        row.className = `w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all active:scale-[0.99] ${
+        row.className = `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border cursor-pointer select-none transition-all active:scale-[0.99] ${
           todo.done
-            ? 'bg-[#10b981]/10 border-[#10b981]/40'
-            : 'bg-[#0f1115] border-[#2a2f3d] hover:border-[#3b4256]'
+            ? 'bg-[#10b981]/12 border-[#10b981]/45'
+            : isPriority
+            ? 'bg-[#ef4444]/15 border-[#ef4444]/65 hover:border-[#ef4444]'
+            : 'bg-[#ef4444]/8 border-[#ef4444]/40 hover:border-[#ef4444]/70'
         }`;
 
         row.innerHTML = `
-          <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
-            todo.done
-              ? 'bg-[#10b981] text-[#052e16]'
-              : 'bg-[#181b22] border border-[#3b4256]'
-          }">
-            ${
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
               todo.done
-                ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                ? 'bg-[#10b981] text-[#052e16]'
+                : isPriority
+                ? 'bg-[#ef4444]/25 border-2 border-[#ef4444]'
+                : 'bg-[#181b22] border border-[#ef4444]/55'
+            }">
+              ${
+                todo.done
+                  ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                  : ''
+              }
+            </span>
+            <span class="text-xs truncate ${
+              todo.done
+                ? 'line-through font-semibold text-[#9ca3af]'
+                : isPriority
+                ? 'font-extrabold text-white'
+                : 'font-semibold text-[#f3f4f6]'
+            }">
+              ${escapeHtml(todo.text)}
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${
+              isPriority && !todo.done
+                ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444] text-white">Priority</span>'
                 : ''
             }
-          </span>
-          <span class="text-xs font-semibold truncate ${
-            todo.done ? 'line-through text-[#9ca3af]' : 'text-[#f3f4f6]'
-          }">
-            ${escapeHtml(todo.text)}
-          </span>
+            <button
+              type="button"
+              onclick="toggleTodoPriority(${todo.id}, event)"
+              title="${isPriority ? 'Remove Priority' : 'Mark as Priority'}"
+              class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
+                isPriority
+                  ? 'text-[#ef4444] bg-[#ef4444]/15 hover:bg-[#ef4444]/25'
+                  : 'text-[#6b7280] hover:text-[#fca5a5] hover:bg-[#181b22]'
+              }"
+            >
+              ${isPriority ? '★' : '☆'}
+            </button>
+          </div>
         `;
 
         listEl.appendChild(row);
@@ -1806,36 +2057,41 @@
 
       const dayEntry = appState.body.daily[selectedDay] || { actualWeight: null, screenshot: '' };
       const actualDisp = document.getElementById('actualWeightDisplay');
+      const actualBox = document.getElementById('actualWeightBox');
       const clearBtn = document.getElementById('clearActualWeightBtn');
       const badge = document.getElementById('weightDeltaBadge');
+      const mynetBox = document.getElementById('mynetdiaryBox');
+      const mynetPill = document.getElementById('mynetdiaryStatusPill');
 
       if (dayEntry.actualWeight !== null && dayEntry.actualWeight !== undefined && !isNaN(dayEntry.actualWeight)) {
         const actual = Number(dayEntry.actualWeight);
         actualDisp.textContent = `${actual.toFixed(1)} kg`;
         actualDisp.className = 'text-sm font-extrabold text-white tabular-nums';
+        if (actualBox) actualBox.className = 'bg-[#0f1115] border border-[#10b981]/45 rounded-xl p-2.5 transition-colors';
         clearBtn.classList.remove('hidden');
 
         const diff = Math.round((actual - forecast) * 10) / 10;
         if (diff === 0) {
           badge.textContent = 'On target (0.0 kg)';
           badge.className =
-            'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30';
+            'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35';
         } else if (diff < 0) {
           badge.textContent = `${diff.toFixed(1)} kg vs target`;
           badge.className =
-            'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30';
+            'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35';
         } else {
           badge.textContent = `+${diff.toFixed(1)} kg vs target`;
           badge.className =
-            'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#f59e0b]/15 text-[#fcd34d] border border-[#f59e0b]/30';
+            'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#f59e0b]/15 text-[#fcd34d] border border-[#f59e0b]/35';
         }
       } else {
         actualDisp.textContent = '— kg';
-        actualDisp.className = 'text-sm font-extrabold text-[#9ca3af] tabular-nums';
+        actualDisp.className = 'text-sm font-extrabold text-[#fca5a5] tabular-nums';
+        if (actualBox) actualBox.className = 'bg-[#0f1115] border border-[#ef4444]/45 rounded-xl p-2.5 transition-colors';
         clearBtn.classList.add('hidden');
         badge.textContent = 'Not logged';
         badge.className =
-          'text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]';
+          'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/45';
       }
 
       const previewWrap = document.getElementById('screenshotPreviewWrap');
@@ -1847,6 +2103,12 @@
         previewImg.src = dayEntry.screenshot;
         previewWrap.classList.remove('hidden');
         uploadText.textContent = 'Replace';
+        if (mynetBox) mynetBox.className = 'bg-[#0f1115] border border-[#10b981]/45 rounded-xl p-3 transition-colors';
+        if (mynetPill) {
+          mynetPill.textContent = 'Logged';
+          mynetPill.className =
+            'text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
+        }
         if (ocrArea && document.activeElement !== ocrArea) {
           ocrArea.value = dayEntry.ocrText || '';
         }
@@ -1854,6 +2116,12 @@
         previewImg.src = '';
         previewWrap.classList.add('hidden');
         uploadText.textContent = 'Upload';
+        if (mynetBox) mynetBox.className = 'bg-[#0f1115] border border-[#ef4444]/45 rounded-xl p-3 transition-colors';
+        if (mynetPill) {
+          mynetPill.textContent = 'Missing';
+          mynetPill.className =
+            'text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40';
+        }
         if (ocrArea) ocrArea.value = '';
       }
     }
@@ -2202,14 +2470,18 @@
       habitsForDay.forEach((h) => {
         if (h.type === 'time') return;
         const checked = Boolean(dayChecks[h.id]);
-        const suffix = h.optional ? ` (${h.badge || 'Optional'})` : '';
+        const tags = [];
+        if (h.priority) tags.push('PRIORITY');
+        if (h.optional) tags.push(h.badge || 'Optional');
+        const suffix = tags.length > 0 ? ` [${tags.join(' • ')}]` : '';
         lines.push(`${checked ? '✅' : '⬜'} ${h.label}${suffix}`);
       });
 
       if (todos.length > 0) {
-        lines.push(``, `TO-DO'S (${todos.filter((t) => t.done).length}/${todos.length}):`);
+        lines.push(``, `TO-DO'S (${todos.filter((t) => t.done).length}/${todos.length} Done):`);
         todos.forEach((t) => {
-          lines.push(`${t.done ? '✅' : '⬜'} ${t.text}`);
+          const prioTag = t.priority ? ' [PRIORITY]' : '';
+          lines.push(`${t.done ? '✅' : '⬜'} ${t.text}${prioTag}`);
         });
       }
 
