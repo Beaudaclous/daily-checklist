@@ -209,8 +209,8 @@
     <!-- Sticky Header: Command Centre + Live Lena Countdown + MON-SUN Switcher + Copy -->
     <header class="sticky top-0 z-20 bg-[#0f1115]/95 backdrop-blur-md pb-3 pt-1 lg:py-3 border-b border-[#2a2f3d]/70 mb-5">
       <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:gap-5">
-        <div class="shrink-0">
-          <div class="flex flex-wrap items-center gap-2">
+        <div class="w-full lg:w-auto lg:flex-1 text-left">
+          <div class="flex flex-wrap items-center justify-start gap-2">
             <h1 class="text-xl font-extrabold tracking-tight text-white">Command Centre</h1>
             <span
               id="lenaCountdownBadge"
@@ -230,7 +230,7 @@
               <span id="syncStatusText">Connecting...</span>
             </button>
           </div>
-          <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5">Sunday, Dec 6 • Week Overview</p>
+          <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5 text-left">Monday, Dec 7 • Week Overview</p>
         </div>
 
         <!-- MON - SUN Day Switcher Bar -->
@@ -240,7 +240,7 @@
           id="dayTabs"
         ></nav>
 
-        <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+        <div class="order-2 lg:order-3 w-full lg:w-auto flex items-center justify-center lg:justify-end gap-2 shrink-0">
           <button
             type="button"
             onclick="openRecoveryModal()"
@@ -267,14 +267,14 @@
             id="copyBtn"
             type="button"
             onclick="copySummary()"
-            class="flex items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150"
-            aria-label="Copy daily summary"
+            class="hidden items-center gap-1.5 bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all duration-150"
+            aria-label="Copy weekly progress report"
           >
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
             </svg>
-            <span id="copyBtnText">Copy</span>
+            <span id="copyBtnText">Progress Report</span>
           </button>
         </div>
       </div>
@@ -334,6 +334,73 @@
             <span class="text-[10px] font-bold text-[#9ca3af]">Tap ★ to toggle priority</span>
           </div>
 
+          <!-- Combined Sleep Section: Bedtime Night Prior + Wake Time Next Day -> 8.0h Goal Bar -->
+          <div id="sleepTrackerBox" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-white">😴 Sleep Window</span>
+                <span
+                  id="sleepTargetBadge"
+                  class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]"
+                >
+                  8.0h Goal
+                </span>
+              </div>
+              <span id="sleepDurationDisplay" class="text-xs font-extrabold text-[#9ca3af] tabular-nums">0.0 / 8.0 h</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-2">
+              <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-lg px-2 py-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af] shrink-0">Wake</span>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="sleepWakeTimeInput"
+                    type="time"
+                    aria-label="Wake up time"
+                    onchange="updateSleepTime('wakeTime', this.value)"
+                    class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onclick="setSleepTimeNow('wakeTime')"
+                    title="Set Wake Up to current time"
+                    class="px-1.5 py-0.5 rounded bg-[#0f1115] hover:bg-[#3b82f6]/20 border border-[#2a2f3d] hover:border-[#3b82f6]/50 text-[9px] font-extrabold text-[#93c5fd] transition-colors shrink-0"
+                  >
+                    Now
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-lg px-2 py-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af] shrink-0">Bed</span>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="sleepBedTimeInput"
+                    type="time"
+                    aria-label="Bedtime tonight"
+                    onchange="updateSleepTime('bedTime', this.value)"
+                    class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onclick="setSleepTimeNow('bedTime')"
+                    title="Set Bedtime to current time"
+                    class="px-1.5 py-0.5 rounded bg-[#0f1115] hover:bg-[#3b82f6]/20 border border-[#2a2f3d] hover:border-[#3b82f6]/50 text-[9px] font-extrabold text-[#93c5fd] transition-colors shrink-0"
+                  >
+                    Now
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-full h-2 bg-[#181b22] rounded-full overflow-hidden border border-[#2a2f3d]/70">
+              <div
+                id="sleepBarFill"
+                class="h-full bg-[#3b82f6] rounded-full transition-all duration-300"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+
           <!-- Daily Water Intake Slider (3.6L Goal) -->
           <div id="waterTrackerBox" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors">
             <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -369,57 +436,83 @@
             </div>
           </div>
 
-          <div id="habitList" class="flex flex-col gap-2" role="list"></div>
+          <!-- Study Hours Slider (8.0h Goal) -->
+          <div id="studyTrackerBox" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-white">📚 Study Hours</span>
+                <span
+                  id="studyTargetBadge"
+                  class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]"
+                >
+                  8.0h Goal
+                </span>
+              </div>
+              <span id="studyValueDisplay" class="text-xs font-extrabold text-[#9ca3af] tabular-nums">0.0 / 8.0 h</span>
+            </div>
+            <input
+              id="studySliderInput"
+              type="range"
+              min="0"
+              max="8"
+              step="0.5"
+              value="0"
+              aria-label="Daily study hours"
+              oninput="previewStudyHours(this.value)"
+              onchange="updateStudyHours(this.value)"
+              class="water-slider w-full bg-[#181b22] cursor-pointer"
+            />
+            <div class="flex justify-between text-[9px] font-bold text-[#6b7280] mt-1 tabular-nums">
+              <span>0h</span>
+              <span>2h</span>
+              <span>4h</span>
+              <span>6h</span>
+              <span>8h</span>
+            </div>
+          </div>
 
-          <!-- Add New Daily Habit Panel (Visible in Edit Mode) -->
-          <div id="addHabitPanel" class="hidden mt-3 bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl p-3.5">
-            <span class="block text-xs font-bold text-white uppercase tracking-wider mb-2">Add New Daily Habit</span>
-            <div class="flex gap-2 mb-2">
+          <!-- Add New Habit Form (Visible Only in Edit Mode) -->
+          <div id="addHabitPanel" class="hidden mb-3 bg-[#0f1115] border border-[#3b82f3]/40 rounded-xl p-3 space-y-2.5">
+            <span class="block text-[11px] font-bold text-white uppercase tracking-wider">Add New Habit</span>
+            <div class="flex gap-2">
               <input
                 id="newHabitLabelInput"
                 type="text"
-                placeholder="e.g. Stretch 15 mins, Cold shower..."
+                placeholder="e.g. Morning Sunlight 15m..."
                 onkeydown="if(event.key==='Enter') addNewHabit()"
-                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#6b7280]"
               />
               <button
                 type="button"
                 onclick="addNewHabit()"
-                class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+                class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all shrink-0"
               >
                 + Add
               </button>
             </div>
-            <div class="flex flex-wrap items-center gap-4 text-[11px] text-[#9ca3af]">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-[#9ca3af]">
               <label class="flex items-center gap-1.5 cursor-pointer">
-                <input id="newHabitPriority" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d] text-[#ef4444]" />
-                <span class="text-[#fca5a5] font-semibold">High Priority</span>
+                <input id="newHabitPriority" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d]" />
+                <span>Priority (Red)</span>
               </label>
               <label class="flex items-center gap-1.5 cursor-pointer">
-                <input id="newHabitOptional" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d] text-[#3b82f6]" />
-                <span>Optional / Unscheduled</span>
+                <input id="newHabitOptional" type="checkbox" class="rounded bg-[#181b22] border-[#2a2f3d]" />
+                <span>Optional</span>
               </label>
+              <button type="button" onclick="toggleAllNewHabitDays()" class="text-[#93c5fd] hover:underline font-bold">
+                All / 1 Day
+              </button>
             </div>
-            <div class="mt-2.5">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Active Days</span>
-                <button
-                  type="button"
-                  onclick="toggleAllNewHabitDays()"
-                  class="text-[10px] font-bold text-[#3b82f6] hover:underline"
-                >
-                  Toggle All
-                </button>
-              </div>
-              <div id="newHabitDaysGrid" class="grid grid-cols-7 gap-1"></div>
-            </div>
+            <div id="newHabitDaysGrid" class="grid grid-cols-7 gap-1"></div>
           </div>
+
+          <!-- Habit Checklist Container -->
+          <div id="habitList" role="list" class="space-y-2 flex-1"></div>
         </main>
       </div>
 
-      <!-- Right Column (6/12 on Desktop): Symmetrical Stacked Cards (To-Do's, Weekly Cash Flow, Body & MyNetDiary) -->
-      <div class="lg:col-span-6 flex flex-col justify-between gap-3.5">
-        
+      <!-- Right Column (6/12 on Desktop): To-Do's, Weekly Cash Flow & Body/Weigh-In -->
+      <div class="lg:col-span-6 flex flex-col gap-3.5">
         <!-- Card 1: To-Do's for the Day -->
         <section id="todoCard" class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 transition-colors" aria-label="To-Do's for the Day">
           <div class="flex items-center justify-between mb-3">
@@ -432,6 +525,15 @@
                 0 / 0 Done
               </span>
               <button
+                type="button"
+                onclick="openGroceryModal()"
+                title="Open Grocery Checklist"
+                aria-label="Open Grocery Checklist"
+                class="w-7 h-7 rounded-lg bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#10b981] flex items-center justify-center text-xs transition-all active:scale-95 shrink-0"
+              >
+                🛒
+              </button>
+              <button
                 id="editTodosBtn"
                 type="button"
                 onclick="toggleEditTodosMode()"
@@ -442,11 +544,12 @@
             </div>
           </div>
 
+          <!-- Add Daily To-Do Input -->
           <div class="flex gap-2 mb-3">
             <input
               id="newTodoInput"
               type="text"
-              placeholder="Add a task for today..."
+              placeholder="Add task for this day..."
               onkeydown="if(event.key==='Enter') addTodo()"
               class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
             />
@@ -464,7 +567,7 @@
               onclick="addTodo()"
               class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
             >
-              Add
+              + Add
             </button>
           </div>
 
@@ -474,109 +577,50 @@
         <!-- Card 2: Weekly Cash Flow Tracker -->
         <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Weekly Cash Flow Tracker">
           <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <div>
-                <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
-                <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
-              </div>
-              <button
-                type="button"
-                onclick="openGroceryModal()"
-                title="Open Grocery Checklist"
-                class="w-8 h-8 rounded-xl bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#10b981] flex items-center justify-center transition-all active:scale-95 shrink-0"
-              >
-                🛒
-              </button>
+            <div>
+              <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
+              <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
             </div>
             <span id="weeklyNetBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
               +$0.00 Net
             </span>
           </div>
 
-          <!-- Editable Bankwest Savings Balance Bar -->
-          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-3">
-            <div class="flex items-center justify-between gap-3">
+          <!-- Bankwest Savings Balance Row -->
+          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-2.5">
+            <div class="flex items-center justify-between gap-2">
               <div>
-                <label for="bankwestBalanceInput" class="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">
-                  Bankwest Savings Balance (5.50% p.a.)
-                </label>
-                <span id="dailyInterestSub" class="block text-[11px] font-semibold text-[#10b981] mt-0.5">
-                  $0.00/day • $0.00/wk
-                </span>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Bankwest Savings (5.50% p.a.)</span>
+                <span id="dailyInterestSub" class="text-[11px] font-semibold text-[#10b981] mt-0.5 block">$0.00/day • $0.00/wk</span>
               </div>
-              <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#10b981] rounded-xl px-3 py-1.5 w-36 shrink-0">
-                <span class="text-xs font-bold text-[#10b981] mr-1">$</span>
+              <div class="flex items-center gap-1 bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#10b981] rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-extrabold text-[#9ca3af]">$</span>
                 <input
                   id="bankwestBalanceInput"
                   type="number"
                   step="0.01"
-                  inputmode="decimal"
+                  min="0"
+                  value="0.00"
                   aria-label="Bankwest Savings Balance"
                   onchange="updateBankwestBalance(this.value)"
-                  class="w-full bg-transparent text-sm font-extrabold text-white text-right tabular-nums focus:outline-none"
+                  class="w-24 bg-transparent text-right text-xs font-extrabold text-white focus:outline-none tabular-nums"
                 />
               </div>
             </div>
           </div>
 
-          <!-- Summary Row: Weekly Interest, Weekly Spend vs Editable Budget Bar, Other Income -->
-          <div class="grid grid-cols-3 gap-2 mb-3">
-            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Interest/Wk</span>
-              <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$0.00</div>
-              <span id="dailyInterestCardSub" class="block text-[10px] text-[#9ca3af] mt-0.5">$0.00/day</span>
-            </div>
-
-            <div id="weeklySpendCard" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 transition-colors">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
-                <span id="weeklyBudgetPctBadge" class="text-[9px] font-extrabold text-[#10b981] tabular-nums">0%</span>
-              </div>
-              <div id="weeklySpendTotal" class="text-sm font-extrabold text-white mt-1 tabular-nums">$0.00</div>
-              <div class="w-full h-1.5 bg-[#181b22] rounded-full overflow-hidden border border-[#2a2f3d]/70 mt-1.5 mb-1">
-                <div
-                  id="weeklyBudgetBarFill"
-                  class="h-full bg-[#10b981] rounded-full transition-all duration-300"
-                  style="width: 0%"
-                ></div>
-              </div>
-              <label for="weeklyBudgetCapInput" class="flex items-center justify-between gap-1 text-[10px] text-[#9ca3af] cursor-text">
-                <span>Cap:</span>
-                <span class="inline-flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#3b82f6] rounded px-1.5 py-0.5">
-                  <span class="text-[9px] font-bold text-[#9ca3af] mr-0.5">$</span>
-                  <input
-                    id="weeklyBudgetCapInput"
-                    type="number"
-                    min="1"
-                    step="1"
-                    inputmode="decimal"
-                    aria-label="Editable weekly spending budget cap"
-                    onchange="updateWeeklyBudgetCap(this.value)"
-                    class="w-11 bg-transparent text-[10px] font-extrabold text-white text-right tabular-nums focus:outline-none"
-                  />
-                </span>
-              </label>
-            </div>
-
-            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Other Inc</span>
-              <div id="weeklyOtherIncomeTotal" class="text-sm font-extrabold text-[#3b82f6] mt-1 tabular-nums">$0.00</div>
-              <span class="block text-[10px] text-[#9ca3af] mt-0.5">Work / Inv</span>
-            </div>
-          </div>
-
-          <!-- $1,000 Credit Card Tracker & Replenish from Bankwest Savings -->
-          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-3">
+          <!-- $1,000 Credit Card Limit & Replenish Row -->
+          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-2.5">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Credit Card ($1,000 Limit)</span>
                   <span id="creditCardUsedBadge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]">
                     $0.00 Used
                   </span>
                 </div>
-                <div class="flex items-baseline gap-2 mt-1">
-                  <span id="creditCardAvailableDisplay" class="text-sm font-extrabold text-[#10b981] tabular-nums">$1,000.00</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="creditCardAvailableDisplay" class="text-sm font-extrabold text-[#10b981] tabular-nums">$1000.00</span>
                   <span class="text-[10px] text-[#9ca3af]">available</span>
                 </div>
               </div>
@@ -585,18 +629,59 @@
                 type="button"
                 onclick="replenishCreditCardFromSavings()"
                 disabled
-                class="bg-[#10b981]/15 hover:bg-[#10b981]/25 disabled:opacity-40 disabled:pointer-events-none border border-[#10b981]/45 text-[#10b981] text-xs font-extrabold px-3 py-2 rounded-xl transition-all active:scale-95 shrink-0"
+                class="bg-[#10b981]/15 hover:bg-[#10b981]/25 disabled:opacity-40 disabled:pointer-events-none border border-[#10b981]/45 text-[#10b981] text-xs font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95 shrink-0"
               >
-                Replenish from Savings
+                Replenish
               </button>
             </div>
           </div>
 
-          <!-- Quick Daily Transaction Entry for Selected Day -->
+          <!-- 3-Column Weekly Summary Metrics -->
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Interest</span>
+              <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$0.00</div>
+              <span id="dailyInterestCardSub" class="text-[10px] text-[#6b7280] block mt-0.5">$0.00/day</span>
+            </div>
+
+            <div id="weeklySpendCard" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 transition-colors">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
+                <span id="weeklyBudgetPctBadge" class="text-[9px] font-extrabold text-[#10b981] tabular-nums">0%</span>
+              </div>
+              <div id="weeklySpendTotal" class="text-sm font-extrabold text-white mt-1 tabular-nums">$0.00</div>
+              <div class="w-full h-1.5 bg-[#181b22] rounded-full overflow-hidden my-1.5">
+                <div id="weeklyBudgetBarFill" class="h-full bg-[#10b981] rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-[#9ca3af]">
+                <span>Cap:</span>
+                <div class="flex items-center">
+                  <span>$</span>
+                  <input
+                    id="weeklyBudgetCapInput"
+                    type="number"
+                    step="1"
+                    min="1"
+                    value="200"
+                    aria-label="Weekly spending budget cap"
+                    onchange="updateWeeklyBudgetCap(this.value)"
+                    class="w-11 bg-transparent text-right text-[10px] font-bold text-white focus:outline-none border-b border-[#2a2f3d] focus:border-[#3b82f6] tabular-nums"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Income</span>
+              <div id="weeklyOtherIncomeTotal" class="text-sm font-extrabold text-[#3b82f6] mt-1 tabular-nums">$0.00</div>
+            </div>
+          </div>
+
+          <!-- Daily Spend / Income Entry Box -->
           <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
             <div class="flex items-center justify-between mb-2">
-              <span id="txDayHeader" class="text-xs font-bold text-[#f3f4f6]">Sunday Entries</span>
-              <span id="txDayNet" class="text-[11px] font-semibold text-[#9ca3af]">$0.00 today</span>
+              <span id="txDayHeader" class="text-xs font-bold text-white">Sunday Entries</span>
+              <span id="txDayNet" class="text-[11px] font-bold text-[#9ca3af] tabular-nums">+$0.00 today</span>
             </div>
 
             <div class="flex gap-1.5 mb-2">
@@ -618,191 +703,175 @@
               </button>
             </div>
 
-            <div class="flex gap-2">
+            <div class="flex gap-1.5 mb-2.5">
               <input
                 id="txNoteInput"
                 type="text"
-                placeholder="Groceries, fuel, work..."
-                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+                placeholder="Description (e.g. Groceries, Fuel)"
+                onkeydown="if(event.key==='Enter') addTransaction()"
+                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#6b7280]"
               />
-              <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#3b82f6] rounded-xl px-2.5 w-24 shrink-0">
-                <span class="text-xs font-bold text-[#9ca3af] mr-1">$</span>
-                <input
-                  id="txAmountInput"
-                  type="number"
-                  step="0.01"
-                  inputmode="decimal"
-                  placeholder="0.00"
-                  onkeydown="if(event.key==='Enter') addTransaction()"
-                  class="w-full bg-transparent text-xs font-bold text-white focus:outline-none"
-                />
-              </div>
+              <input
+                id="txAmountInput"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                onkeydown="if(event.key==='Enter') addTransaction()"
+                class="w-20 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1.5 text-right text-xs font-bold text-white placeholder-[#6b7280] tabular-nums"
+              />
               <button
                 type="button"
                 onclick="addTransaction()"
-                class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shrink-0"
+                class="bg-[#3b82f6] hover:bg-[#2563eb] active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all shrink-0"
               >
                 Add
               </button>
             </div>
 
-            <!-- Logged Transactions List for Selected Day -->
-            <div id="txList" class="mt-2.5 space-y-1.5"></div>
+            <div id="txList" class="space-y-1.5"></div>
           </div>
         </section>
 
-        <!-- Card 3: Body & MyNetDiary Tracker -->
-        <section id="bodyCard" class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4 flex-1 flex flex-col justify-between transition-colors" aria-label="Body and MyNetDiary Tracker">
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body &amp; MyNetDiary</h2>
-                <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Sunday Weigh-In &amp; Calorie Log</p>
-              </div>
-              <span id="weightDeltaBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/15 text-[#fca5a5] border border-[#ef4444]/40">
-                Not logged
-              </span>
+        <!-- Card 3: Body Weight & MyNetDiary Calorie Log -->
+        <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Body Weight and Calorie Log">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body Weight &amp; Nutrition</h2>
+              <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Sunday Weigh-In &amp; Calorie Log</p>
             </div>
+            <span id="weightDeltaBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/45">
+              Not logged
+            </span>
+          </div>
 
-            <!-- Forecast vs Actual Weight Thumb Steppers -->
-            <div class="grid grid-cols-2 gap-2.5 mb-3">
-              <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-                <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Forecast Wt</span>
-                  <span class="text-[10px] font-semibold text-[#6b7280]">Target</span>
-                </div>
-                <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
-                  <button
-                    type="button"
-                    onclick="stepForecastWeight(-0.1)"
-                    aria-label="Decrease forecast weight"
-                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-                  >
-                    −
-                  </button>
-                  <span id="forecastWeightDisplay" class="text-sm font-extrabold text-white tabular-nums">93.0 kg</span>
-                  <button
-                    type="button"
-                    onclick="stepForecastWeight(0.1)"
-                    aria-label="Increase forecast weight"
-                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              <!-- Daily Actual Weight -->
-              <div id="actualWeightBox" class="bg-[#0f1115] border border-[#ef4444]/40 rounded-xl p-2.5 transition-colors">
-                <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Actual Wt</span>
-                  <button
-                    id="clearActualWeightBtn"
-                    type="button"
-                    onclick="clearActualWeight()"
-                    class="hidden text-[10px] font-semibold text-[#9ca3af] hover:text-white underline"
-                  >
-                    Clear
-                  </button>
-                </div>
-                <div class="flex items-center justify-between gap-1 bg-[#181b22] border border-[#2a2f3d] rounded-xl p-1">
-                  <button
-                    type="button"
-                    onclick="stepActualWeight(-0.1)"
-                    aria-label="Decrease actual weight"
-                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-                  >
-                    −
-                  </button>
-                  <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#fca5a5] tabular-nums">— kg</span>
-                  <button
-                    type="button"
-                    onclick="stepActualWeight(0.1)"
-                    aria-label="Increase actual weight"
-                    class="w-8 h-8 rounded-lg bg-[#0f1115] hover:bg-[#222630] active:scale-95 text-white font-bold text-base flex items-center justify-center border border-[#2a2f3d]"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- MyNetDiary Daily Screenshot Import Box -->
-            <div id="mynetdiaryBox" class="bg-[#0f1115] border border-[#ef4444]/40 rounded-xl p-3 transition-colors">
-              <div class="flex items-center justify-between">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
-                    <span id="mynetdiaryStatusPill" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40">
-                      Missing
-                    </span>
-                  </div>
-                  <p id="ocrStatusSubtitle" class="text-[10px] text-[#9ca3af] mt-0.5">Auto-reads calories, macros &amp; food items for Copy</p>
-                </div>
-                <label
-                  for="mynetdiaryInput"
-                  class="cursor-pointer bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#3b82f6] text-xs font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95"
+          <div class="grid grid-cols-2 gap-2.5 mb-3">
+            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af] block">Forecast / Goal Wt</span>
+              <div class="flex items-center justify-between mt-1.5">
+                <button
+                  type="button"
+                  onclick="stepForecastWeight(-0.1)"
+                  class="w-7 h-7 rounded-lg bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-white font-bold text-xs"
                 >
-                  <span id="uploadLabelText">Upload</span>
-                </label>
-                <input
-                  id="mynetdiaryInput"
-                  type="file"
-                  accept="image/*"
-                  onchange="handleScreenshotUpload(event)"
-                  class="hidden"
+                  −
+                </button>
+                <span id="forecastWeightDisplay" class="text-sm font-extrabold text-[#10b981] tabular-nums">93.0 kg</span>
+                <button
+                  type="button"
+                  onclick="stepForecastWeight(0.1)"
+                  class="w-7 h-7 rounded-lg bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-white font-bold text-xs"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div id="actualWeightBox" class="bg-[#0f1115] border border-[#ef4444]/45 rounded-xl p-2.5 transition-colors">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Actual Wt</span>
+                <button
+                  id="clearActualWeightBtn"
+                  type="button"
+                  onclick="clearActualWeight()"
+                  class="hidden text-[10px] font-bold text-[#9ca3af] hover:text-[#fca5a5]"
+                >
+                  Clear
+                </button>
+              </div>
+              <div class="flex items-center justify-between mt-1.5">
+                <button
+                  type="button"
+                  onclick="stepActualWeight(-0.1)"
+                  class="w-7 h-7 rounded-lg bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-white font-bold text-xs"
+                >
+                  −
+                </button>
+                <span id="actualWeightDisplay" class="text-sm font-extrabold text-[#fca5a5] tabular-nums">— kg</span>
+                <button
+                  type="button"
+                  onclick="stepActualWeight(0.1)"
+                  class="w-7 h-7 rounded-lg bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-white font-bold text-xs"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MyNetDiary Daily Screenshot Import Box -->
+          <div id="mynetdiaryBox" class="bg-[#0f1115] border border-[#ef4444]/40 rounded-xl p-3 transition-colors">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
+                  <span id="mynetdiaryStatusPill" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40">
+                    Missing
+                  </span>
+                </div>
+                <p id="ocrStatusSubtitle" class="text-[10px] text-[#9ca3af] mt-0.5">Auto-reads calories, macros &amp; food items for Copy</p>
+              </div>
+              <label
+                for="mynetdiaryInput"
+                class="cursor-pointer bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#3b82f6] text-xs font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95"
+              >
+                <span id="uploadLabelText">Upload</span>
+              </label>
+              <input
+                id="mynetdiaryInput"
+                type="file"
+                accept="image/*"
+                onchange="handleScreenshotUpload(event)"
+                class="hidden"
+              />
+            </div>
+
+            <!-- OCR Progress Indicator -->
+            <div id="ocrProgressWrap" class="hidden mt-2.5 bg-[#181b22] border border-[#3b82f6]/30 rounded-lg px-3 py-2 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#3b82f6] animate-ping shrink-0"></span>
+              <span id="ocrProgressText" class="text-[11px] font-semibold text-[#93c5fd]">Scanning MyNetDiary screenshot...</span>
+            </div>
+
+            <!-- Preview Container when Screenshot is Attached -->
+            <div id="screenshotPreviewWrap" class="hidden mt-3 space-y-2.5">
+              <div class="relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
+                <img
+                  id="screenshotPreviewImg"
+                  src=""
+                  alt="MyNetDiary daily summary screenshot"
+                  class="w-full max-h-56 object-contain mx-auto block"
                 />
+                <button
+                  type="button"
+                  onclick="removeScreenshot()"
+                  class="absolute top-2 right-2 bg-[#0f1115]/90 hover:bg-[#ef4444] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#2a2f3d] transition-colors"
+                >
+                  Remove
+                </button>
               </div>
 
-              <!-- OCR Progress Indicator -->
-              <div id="ocrProgressWrap" class="hidden mt-2.5 bg-[#181b22] border border-[#3b82f6]/30 rounded-lg px-3 py-2 flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-[#3b82f6] animate-ping shrink-0"></span>
-                <span id="ocrProgressText" class="text-[11px] font-semibold text-[#93c5fd]">Scanning MyNetDiary screenshot...</span>
-              </div>
-
-              <!-- Preview Container when Screenshot is Attached -->
-              <div id="screenshotPreviewWrap" class="hidden mt-3 space-y-2.5">
-                <div class="relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
-                  <img
-                    id="screenshotPreviewImg"
-                    src=""
-                    alt="MyNetDiary daily summary screenshot"
-                    class="w-full max-h-56 object-contain mx-auto block"
-                  />
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Extracted Macros / Notes</span>
                   <button
                     type="button"
-                    onclick="removeScreenshot()"
-                    class="absolute top-2 right-2 bg-[#0f1115]/90 hover:bg-[#ef4444] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#2a2f3d] transition-colors"
+                    onclick="rescanCurrentScreenshot()"
+                    class="text-[10px] font-bold text-[#93c5fd] hover:underline"
                   >
-                    Remove
+                    Re-scan OCR
                   </button>
                 </div>
-
-                <!-- Extracted Macros & Food Items Summary (Editable & Included in Copy) -->
-                <div class="bg-[#181b22] border border-[#2a2f3d] rounded-xl p-2.5">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#10b981]">Extracted Macros &amp; Food Log</span>
-                    <button
-                      type="button"
-                      onclick="rescanCurrentScreenshot()"
-                      class="text-[10px] font-bold text-[#3b82f6] hover:underline"
-                    >
-                      Re-scan
-                    </button>
-                  </div>
-                  <textarea
-                    id="ocrExtractedText"
-                    rows="4"
-                    placeholder="Extracted calories, protein, carbs, fat & food items will appear here..."
-                    onchange="updateOcrText(this.value)"
-                    class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg p-2 text-[11px] leading-relaxed text-[#f3f4f6] placeholder-[#6b7280] resize-none"
-                  ></textarea>
-                </div>
+                <textarea
+                  id="ocrExtractedText"
+                  rows="3"
+                  placeholder="OCR text or manual calorie/macro notes..."
+                  onchange="updateOcrText(this.value)"
+                  class="w-full bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg p-2 text-xs text-[#d1d5db] placeholder-[#6b7280]"
+                ></textarea>
               </div>
             </div>
           </div>
         </section>
-
       </div>
 
       <!-- Full-Width Bottom Section (12/12 on Desktop): Ordered Weekly Timeline Roadmap -->
@@ -1208,6 +1277,7 @@
       const checks = {};
       const sleep = {};
       const water = {};
+      const study = {};
       const todos = {};
       const transactions = {};
       const dailyBody = {};
@@ -1215,6 +1285,7 @@
         checks[d.key] = {};
         sleep[d.key] = { wakeTime: '', bedTime: '' };
         water[d.key] = 0;
+        study[d.key] = 0;
         todos[d.key] = [];
         transactions[d.key] = [];
         dailyBody[d.key] = { actualWeight: null, screenshot: '', ocrText: '' };
@@ -1224,10 +1295,13 @@
         _localUpdatedAt: 0,
         habits: DEFAULT_HABITS.map((h) => ({ ...h })),
         habitStreaksEnabled: true,
+        sleepTrackerEnabled: true,
+        studyTrackerEnabled: true,
         deletedHabits: [],
         checks,
         sleep,
         water,
+        study,
         todos,
         masterTodos: [],
         deletedTodos: [],
@@ -1270,6 +1344,7 @@
       const checks = {};
       const sleep = {};
       const water = {};
+      const study = {};
       const todos = {};
       const transactions = {};
       const dailyBody = {};
@@ -1283,6 +1358,8 @@
         };
         const rawW = Number(parsed.water?.[k]);
         water[k] = !isNaN(rawW) && rawW > 0 ? Math.min(3.6, Math.round(rawW * 10) / 10) : 0;
+        const rawS = Number(parsed.study?.[k]);
+        study[k] = !isNaN(rawS) && rawS > 0 ? Math.min(8, Math.round(rawS * 2) / 2) : 0;
         todos[k] = Array.isArray(parsed.todos?.[k])
           ? parsed.todos[k].map((t) => ({
               id: String(t.id || 't_' + Math.random().toString(36).slice(2, 8)),
@@ -1349,10 +1426,15 @@
         habits: savedHabits,
         habitStreaksEnabled:
           parsed.habitStreaksEnabled !== undefined ? Boolean(parsed.habitStreaksEnabled) : true,
+        sleepTrackerEnabled:
+          parsed.sleepTrackerEnabled !== undefined ? Boolean(parsed.sleepTrackerEnabled) : true,
+        studyTrackerEnabled:
+          parsed.studyTrackerEnabled !== undefined ? Boolean(parsed.studyTrackerEnabled) : true,
         deletedHabits: Array.isArray(parsed.deletedHabits) ? parsed.deletedHabits.map(String) : [],
         checks,
         sleep,
         water,
+        study,
         todos,
         masterTodos,
         deletedTodos: Array.isArray(parsed.deletedTodos) ? parsed.deletedTodos.map(String) : [],
@@ -1591,6 +1673,9 @@
       const hasWater = Object.values(st.water || {}).some(
         (w) => Number(w) > 0
       );
+      const hasStudy = Object.values(st.study || {}).some(
+        (s) => Number(s) > 0
+      );
       const hasTx = Object.values(st.finance?.transactions || {}).some(
         (arr) => Array.isArray(arr) && arr.length > 0
       );
@@ -1598,7 +1683,7 @@
         (b) => b && (b.actualWeight !== null || b.screenshot || b.ocrText)
       );
       const hasTimeline = Array.isArray(st.timeline) && st.timeline.length > 0;
-      return !(hasHabits || hasAnyChecks || hasAnyTodos || hasMaster || hasSleep || hasWater || hasTx || hasBody || hasTimeline);
+      return !(hasHabits || hasAnyChecks || hasAnyTodos || hasMaster || hasSleep || hasWater || hasStudy || hasTx || hasBody || hasTimeline);
     }
 
     function mergeCommandCentreStates(localRaw, remoteRaw) {
@@ -1630,13 +1715,17 @@
       merged.habits = Array.from(habitMap.values());
       merged.habitStreaksEnabled =
         newer.habitStreaksEnabled !== undefined ? Boolean(newer.habitStreaksEnabled) : true;
+      merged.sleepTrackerEnabled =
+        newer.sleepTrackerEnabled !== undefined ? Boolean(newer.sleepTrackerEnabled) : true;
+      merged.studyTrackerEnabled =
+        newer.studyTrackerEnabled !== undefined ? Boolean(newer.studyTrackerEnabled) : true;
 
       // 2. Merge daily to-dos & master to-dos by ID with tombstones
       const deletedTodoIds = new Set([
         ...(Array.isArray(older.deletedTodos) ? older.deletedTodos : []),
         ...(Array.isArray(newer.deletedTodos) ? newer.deletedTodos : []),
       ]);
-      merged.deletedTodos = Array.from(deletedTodoIds).slice(-250);
+      merged.deletedTodos = Array.from(deletedTodoIds).slice(-200);
 
       DAYS.forEach((d) => {
         const k = d.key;
@@ -1658,6 +1747,38 @@
         if (!deletedTodoIds.has(String(m.id))) masterMap.set(String(m.id), { ...m });
       });
       merged.masterTodos = Array.from(masterMap.values());
+
+      // Prevent cross-list duplicates when a task is moved between Master List and a Day list
+      const allDailyTodoIds = new Set();
+      DAYS.forEach((d) => {
+        (merged.todos[d.key] || []).forEach((t) => allDailyTodoIds.add(String(t.id)));
+      });
+      if (allDailyTodoIds.size > 0) {
+        const newerDailyIds = new Set();
+        DAYS.forEach((d) => {
+          (newer.todos?.[d.key] || []).forEach((t) => newerDailyIds.add(String(t.id)));
+        });
+        const newerMasterIds = new Set(
+          (newer.masterTodos || []).map((m) => String(m.id))
+        );
+
+        // If newer moved it to a day (in newerDailyIds and not in newerMasterIds), drop from merged.masterTodos
+        // If newer moved it back to master (in newerMasterIds and not in newerDailyIds), drop from merged.todos
+        merged.masterTodos = merged.masterTodos.filter((m) => {
+          const id = String(m.id);
+          if (!allDailyTodoIds.has(id)) return true;
+          return newerMasterIds.has(id) && !newerDailyIds.has(id);
+        });
+
+        DAYS.forEach((d) => {
+          const k = d.key;
+          merged.todos[k] = (merged.todos[k] || []).filter((t) => {
+            const id = String(t.id);
+            const stillInMaster = merged.masterTodos.some((m) => String(m.id) === id);
+            return !stillInMaster;
+          });
+        });
+      }
 
       // 3. Merge transactions by ID with tombstones
       const deletedTxIds = new Set([
@@ -1704,7 +1825,7 @@
       });
       merged.timeline = Array.from(tlMap.values());
 
-      // 5. Merge daily checks, sleep, water, and body entries (keep non-empty values when newer is blank)
+      // 5. Merge daily checks, sleep, water, study, and body entries (keep non-empty values when newer is blank)
       DAYS.forEach((d) => {
         const k = d.key;
         merged.checks[k] = { ...(older.checks?.[k] || {}), ...(newer.checks?.[k] || {}) };
@@ -1715,6 +1836,9 @@
         const nWater = Number(newer.water?.[k]) || 0;
         const oWater = Number(older.water?.[k]) || 0;
         merged.water[k] = nWater > 0 ? nWater : oWater;
+        const nStudy = Number(newer.study?.[k]) || 0;
+        const oStudy = Number(older.study?.[k]) || 0;
+        merged.study[k] = nStudy > 0 ? nStudy : oStudy;
         const nBody = newer.body?.daily?.[k] || {};
         const oBody = older.body?.daily?.[k] || {};
         merged.body.daily[k] = {
@@ -1910,7 +2034,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-extrabold text-white">${escapeHtml(entry.label)}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#181b22] text-[#10b981] border border-[#2a2f3d]">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]">
                   ${hCount} habits • ${mCount} master
                 </span>
               </div>
@@ -1929,6 +2053,41 @@
       }
 
       modal.classList.remove('hidden');
+    }
+
+    function downloadBackupJson() {
+      if (!appState) return;
+      try {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `command-centre-backup-${getLocalDateStamp(0)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON downloaded');
+      } catch (e) {
+        showToast('Could not download backup');
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || '{}'));
+          applyRestoredState(parsed);
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
     }
 
     function closeRecoveryModal() {
@@ -1959,45 +2118,62 @@
       }
     }
 
-    function downloadBackupJson() {
-      if (!appState) return;
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `command-centre-backup-${getLocalDateStamp(0)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('JSON backup downloaded');
+    // Midnight Rollover for Unfinished Daily To-Do's & Weekly Forecast Weight Step-Down
+    function getMondayStampForDate(dateObj) {
+      const jsDay = dateObj.getDay();
+      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+      const mon = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + diffToMonday);
+      const y = mon.getFullYear();
+      const m = String(mon.getMonth() + 1).padStart(2, '0');
+      const d = String(mon.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
-    function importBackupJson(event) {
-      const file = event.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(String(e.target?.result || '{}'));
-          applyRestoredState(parsed);
-        } catch (err) {
-          showToast('Invalid JSON backup file');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    // Midnight Rollover for Unfinished Daily To-Do's
     function rolloverUnfinishedTodos() {
       if (!appState) return;
       const todayStamp = getLocalDateStamp(0);
       if (appState.lastRolloverDate === todayStamp) return;
 
+      const prevStamp = appState.lastRolloverDate;
+      let weekChanged = false;
+      if (prevStamp) {
+        const prevParts = String(prevStamp).split('-').map(Number);
+        if (prevParts.length === 3 && !prevParts.some(isNaN)) {
+          const prevDate = new Date(prevParts[0], prevParts[1] - 1, prevParts[2]);
+          const prevMonday = getMondayStampForDate(prevDate);
+          const currentMonday = getMondayStampForDate(new Date());
+          if (prevMonday !== currentMonday) {
+            weekChanged = true;
+          }
+        }
+      }
+
       const todayKey = getTodayDayKey();
       const todayIdx = DAYS.findIndex((d) => d.key === todayKey);
       let rolledCount = 0;
+
+      // On new week reset, reduce forecast/goal weight by 1.0 kg from last week
+      if (weekChanged) {
+        const curForecast = Number(appState.body?.forecastWeight) || BASELINE_WEIGHT;
+        appState.body.forecastWeight = Math.max(30, Math.round((curForecast - 1.0) * 10) / 10);
+      }
+
+      // On Monday (todayIdx === 0) or week reset, roll over unfinished tasks from Sunday ('SUN')
+      if (todayKey === 'MON' || weekChanged) {
+        const sunList = appState.todos['SUN'] || [];
+        const unfinishedSun = sunList.filter((t) => !t.done);
+        if (unfinishedSun.length > 0) {
+          appState.todos['SUN'] = sunList.filter((t) => t.done);
+          if (!Array.isArray(appState.todos['MON'])) appState.todos['MON'] = [];
+          unfinishedSun.forEach((t) => {
+            appState.todos['MON'].push({
+              ...t,
+              rolledOver: true,
+            });
+            rolledCount++;
+          });
+        }
+      }
 
       for (let i = 0; i < todayIdx; i++) {
         const pastKey = DAYS[i].key;
@@ -2005,6 +2181,7 @@
         const unfinished = pastList.filter((t) => !t.done);
         if (unfinished.length > 0) {
           appState.todos[pastKey] = pastList.filter((t) => t.done);
+          if (!Array.isArray(appState.todos[todayKey])) appState.todos[todayKey] = [];
           unfinished.forEach((t) => {
             appState.todos[todayKey].push({
               ...t,
@@ -2016,7 +2193,7 @@
       }
 
       appState.lastRolloverDate = todayStamp;
-      if (rolledCount > 0) {
+      if (rolledCount > 0 || weekChanged) {
         saveState();
       }
     }
@@ -2253,12 +2430,133 @@
       renderHabits();
     }
 
+    let draggedHabitIndex = null;
+    let touchDragHabitIndex = null;
+
+    function reorderHabits(fromIdx, toIdx) {
+      if (
+        fromIdx === null ||
+        toIdx === null ||
+        fromIdx === toIdx ||
+        fromIdx < 0 ||
+        toIdx < 0 ||
+        fromIdx >= appState.habits.length ||
+        toIdx >= appState.habits.length
+      ) {
+        return;
+      }
+      const [moved] = appState.habits.splice(fromIdx, 1);
+      appState.habits.splice(toIdx, 0, moved);
+      saveState();
+      renderHabits();
+    }
+
+    function handleHabitDragStart(event, index) {
+      draggedHabitIndex = index;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        try {
+          event.dataTransfer.setData('text/plain', String(index));
+        } catch (e) {}
+      }
+      const card = event.currentTarget;
+      if (card) card.classList.add('opacity-50');
+    }
+
+    function handleHabitDragOver(event, index) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      const card = event.currentTarget;
+      if (card && draggedHabitIndex !== null && draggedHabitIndex !== index) {
+        card.classList.add('border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+      }
+    }
+
+    function handleHabitDragLeave(event) {
+      const card = event.currentTarget;
+      if (card) {
+        card.classList.remove('border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+      }
+    }
+
+    function handleHabitDrop(event, targetIndex) {
+      event.preventDefault();
+      const card = event.currentTarget;
+      if (card) {
+        card.classList.remove('border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+      }
+      const fromIdx = draggedHabitIndex;
+      draggedHabitIndex = null;
+      if (fromIdx !== null && fromIdx !== targetIndex) {
+        reorderHabits(fromIdx, targetIndex);
+      }
+    }
+
+    function handleHabitDragEnd(event) {
+      draggedHabitIndex = null;
+      const card = event.currentTarget;
+      if (card) {
+        card.classList.remove('opacity-50', 'border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+      }
+    }
+
+    function handleHabitTouchStart(event, index) {
+      touchDragHabitIndex = index;
+      const card = event.currentTarget.closest('[data-habit-edit-index]');
+      if (card) card.classList.add('opacity-60', 'border-[#3b82f6]');
+    }
+
+    function handleHabitTouchMove(event) {
+      if (touchDragHabitIndex === null || !event.touches || !event.touches[0]) return;
+      event.preventDefault();
+      const touch = event.touches[0];
+      const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      const targetCard = targetEl ? targetEl.closest('[data-habit-edit-index]') : null;
+      document.querySelectorAll('[data-habit-edit-index]').forEach((el) => {
+        if (Number(el.dataset.habitEditIndex) !== touchDragHabitIndex) {
+          el.classList.remove('border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+        }
+      });
+      if (targetCard && Number(targetCard.dataset.habitEditIndex) !== touchDragHabitIndex) {
+        targetCard.classList.add('border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+      }
+    }
+
+    function handleHabitTouchEnd(event) {
+      if (touchDragHabitIndex === null) return;
+      const fromIdx = touchDragHabitIndex;
+      touchDragHabitIndex = null;
+      let targetIndex = null;
+      const touch = event.changedTouches && event.changedTouches[0];
+      if (touch) {
+        const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+        const targetCard = targetEl ? targetEl.closest('[data-habit-edit-index]') : null;
+        if (targetCard) {
+          targetIndex = Number(targetCard.dataset.habitEditIndex);
+        }
+      }
+      document.querySelectorAll('[data-habit-edit-index]').forEach((el) => {
+        el.classList.remove('opacity-60', 'border-[#3b82f6]', 'ring-1', 'ring-[#3b82f6]/50');
+      });
+      if (targetIndex !== null && !isNaN(targetIndex) && targetIndex !== fromIdx) {
+        reorderHabits(fromIdx, targetIndex);
+      }
+    }
+
     function updateSleepTime(field, value) {
       if (!appState.sleep[selectedDay]) appState.sleep[selectedDay] = { wakeTime: '', bedTime: '' };
       appState.sleep[selectedDay][field] = value;
       saveState();
       renderDayTabs();
       renderHabits();
+    }
+
+    function setSleepTimeNow(field) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      updateSleepTime(field, `${hh}:${mm}`);
+      showToast(`${field === 'wakeTime' ? 'Wake up' : 'Bedtime'} set to ${hh}:${mm}`);
     }
 
     function clampWaterLitres(val) {
@@ -2288,18 +2586,12 @@
         badge.className =
           'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
         display.className = 'text-xs font-extrabold text-[#10b981] tabular-nums';
-      } else if (litres > 0) {
-        box.className = 'bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
-        badge.textContent = '3.6L Goal';
-        badge.className =
-          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
-        display.className = 'text-xs font-extrabold text-[#93c5fd] tabular-nums';
       } else {
         box.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
         badge.textContent = '3.6L Goal';
         badge.className =
-          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]';
-        display.className = 'text-xs font-extrabold text-[#9ca3af] tabular-nums';
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
+        display.className = 'text-xs font-extrabold text-[#93c5fd] tabular-nums';
       }
     }
 
@@ -2327,7 +2619,7 @@
       if (!appState.deletedHabits.includes(targetId)) {
         appState.deletedHabits.push(targetId);
       }
-      appState.habits = appState.habits.filter((h) => String(h.id) !== targetId);
+      appState.habits = (appState.habits || []).filter((h) => String(h.id) !== targetId);
       saveState();
       renderAll();
       showToast('Habit deleted');
@@ -2340,7 +2632,181 @@
       showToast(
         appState.habitStreaksEnabled
           ? 'Streaks & missed alerts enabled'
-          : 'Streaks & missed alerts turned off'
+          : 'Streaks & missed alerts disabled'
+      );
+    }
+
+    function getPriorDayKey(dayKey) {
+      const idx = DAYS.findIndex((d) => d.key === dayKey);
+      if (idx === -1) return 'SUN';
+      return DAYS[(idx + DAYS.length - 1) % DAYS.length].key;
+    }
+
+    function calculateSleepDurationHours(bedTime, wakeTime) {
+      if (!bedTime || !wakeTime) return null;
+      const [bH, bM] = bedTime.split(':').map(Number);
+      const [wH, wM] = wakeTime.split(':').map(Number);
+      if ([bH, bM, wH, wM].some((n) => isNaN(n))) return null;
+      const bedMins = bH * 60 + bM;
+      const wakeMins = wH * 60 + wM;
+      let diffMins = wakeMins - bedMins;
+      if (diffMins <= 0) diffMins += 24 * 60;
+      return Math.round((diffMins / 60) * 10) / 10;
+    }
+
+    function formatHoursMinutes(hoursFloat) {
+      if (hoursFloat === null || isNaN(hoursFloat)) return '0.0 / 8.0 h';
+      const totalMins = Math.round(hoursFloat * 60);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m / 8.0h`;
+    }
+
+    function renderSleepTracker() {
+      const box = document.getElementById('sleepTrackerBox');
+      if (!box) return;
+      box.classList.remove('hidden');
+
+      const daySleep = appState.sleep?.[selectedDay] || { wakeTime: '', bedTime: '' };
+      const priorDayKey = getPriorDayKey(selectedDay);
+      const priorBedTime = appState.sleep?.[priorDayKey]?.bedTime || '';
+
+      const wakeInput = document.getElementById('sleepWakeTimeInput');
+      const bedInput = document.getElementById('sleepBedTimeInput');
+      const badge = document.getElementById('sleepTargetBadge');
+      const disp = document.getElementById('sleepDurationDisplay');
+      const fill = document.getElementById('sleepBarFill');
+
+      if (wakeInput && document.activeElement !== wakeInput) wakeInput.value = daySleep.wakeTime || '';
+      if (bedInput && document.activeElement !== bedInput) bedInput.value = daySleep.bedTime || '';
+
+      const hrs = calculateSleepDurationHours(priorBedTime, daySleep.wakeTime);
+      const pct = hrs !== null ? Math.min(100, Math.max(0, (hrs / 8) * 100)) : 0;
+      const goalMet = hrs !== null && hrs >= 8;
+
+      if (fill) fill.style.width = `${pct}%`;
+
+      if (hrs === null) {
+        box.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        if (badge) {
+          badge.textContent = '8.0h Goal';
+          badge.className =
+            'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]';
+        }
+        if (disp) {
+          disp.textContent = '0.0 / 8.0 h';
+          disp.className = 'text-xs font-extrabold text-[#9ca3af] tabular-nums';
+        }
+        if (fill) fill.className = 'h-full bg-[#3b82f6] rounded-full transition-all duration-300';
+      } else if (goalMet) {
+        box.className = 'bg-[#10b981]/12 border border-[#10b981]/45 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        if (badge) {
+          badge.textContent = '8.0h Hit ✓';
+          badge.className =
+            'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
+        }
+        if (disp) {
+          disp.textContent = formatHoursMinutes(hrs);
+          disp.className = 'text-xs font-extrabold text-[#10b981] tabular-nums';
+        }
+        if (fill) fill.className = 'h-full bg-[#10b981] rounded-full transition-all duration-300';
+      } else {
+        box.className = 'bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        if (badge) {
+          badge.textContent = '8.0h Goal';
+          badge.className =
+            'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
+        }
+        if (disp) {
+          disp.textContent = formatHoursMinutes(hrs);
+          disp.className = 'text-xs font-extrabold text-[#93c5fd] tabular-nums';
+        }
+        if (fill) fill.className = 'h-full bg-[#3b82f6] rounded-full transition-all duration-300';
+      }
+    }
+
+    function clampStudyHours(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return 0;
+      return Math.min(8, Math.round(num * 2) / 2);
+    }
+
+    function applyStudyVisuals(hours) {
+      const box = document.getElementById('studyTrackerBox');
+      const badge = document.getElementById('studyTargetBadge');
+      const display = document.getElementById('studyValueDisplay');
+      const slider = document.getElementById('studySliderInput');
+      if (!box || !badge || !display || !slider) return;
+
+      const pct = Math.min(100, Math.max(0, (hours / 8) * 100));
+      const goalMet = hours >= 8;
+      const fillColor = goalMet ? '#10b981' : '#3b82f6';
+
+      display.textContent = `${hours.toFixed(1)} / 8.0 h`;
+      slider.value = String(hours);
+      slider.style.background = `linear-gradient(to right, ${fillColor} 0%, ${fillColor} ${pct}%, #181b22 ${pct}%, #181b22 100%)`;
+
+      if (goalMet) {
+        box.className = 'bg-[#10b981]/12 border border-[#10b981]/45 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        badge.textContent = '8.0h Hit ✓';
+        badge.className =
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
+        display.className = 'text-xs font-extrabold text-[#10b981] tabular-nums';
+      } else if (hours > 0) {
+        box.className = 'bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        badge.textContent = '8.0h Goal';
+        badge.className =
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
+        display.className = 'text-xs font-extrabold text-[#93c5fd] tabular-nums';
+      } else {
+        box.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        badge.textContent = '8.0h Goal';
+        badge.className =
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]';
+        display.className = 'text-xs font-extrabold text-[#9ca3af] tabular-nums';
+      }
+    }
+
+    function previewStudyHours(val) {
+      applyStudyVisuals(clampStudyHours(val));
+    }
+
+    function updateStudyHours(val) {
+      if (!appState.study || typeof appState.study !== 'object') appState.study = {};
+      const clamped = clampStudyHours(val);
+      appState.study[selectedDay] = clamped;
+      applyStudyVisuals(clamped);
+      saveState();
+    }
+
+    function renderStudyTracker() {
+      const box = document.getElementById('studyTrackerBox');
+      if (!box) return;
+      box.classList.remove('hidden');
+      if (!appState.study || typeof appState.study !== 'object') appState.study = {};
+      const hours = clampStudyHours(appState.study[selectedDay] || 0);
+      applyStudyVisuals(hours);
+    }
+
+    function toggleSleepTrackerEnabled() {
+      appState.sleepTrackerEnabled = appState.sleepTrackerEnabled === false;
+      saveState();
+      renderHabits();
+      showToast(
+        appState.sleepTrackerEnabled
+          ? 'Sleep Window bar shown'
+          : 'Sleep Window bar hidden'
+      );
+    }
+
+    function toggleStudyTrackerEnabled() {
+      appState.studyTrackerEnabled = appState.studyTrackerEnabled === false;
+      saveState();
+      renderHabits();
+      showToast(
+        appState.studyTrackerEnabled
+          ? 'Study Hours bar shown'
+          : 'Study Hours bar hidden'
       );
     }
 
@@ -2350,7 +2816,8 @@
       if (dayIdx <= 0) return null;
 
       let priorStreak = 0;
-      let checkedImmediatePrev = false;
+      let missedDays = 0;
+      let mode = null;
 
       for (let i = dayIdx - 1; i >= 0; i--) {
         const prevKey = DAYS[i].key;
@@ -2358,20 +2825,34 @@
         if (!isScheduled) continue;
 
         const wasTicked = Boolean(appState.checks[prevKey]?.[habit.id]);
-        if (!checkedImmediatePrev) {
-          checkedImmediatePrev = true;
+        if (mode === null) {
           if (!wasTicked) {
-            return habit.optional ? null : { status: 'missed' };
+            if (habit.optional) return null;
+            mode = 'missed';
+            missedDays = 1;
+          } else {
+            mode = 'streak';
+            priorStreak = 1;
           }
-          priorStreak = 1;
-        } else if (wasTicked) {
-          priorStreak++;
-        } else {
-          break;
+        } else if (mode === 'missed') {
+          if (!wasTicked) {
+            missedDays++;
+          } else {
+            break;
+          }
+        } else if (mode === 'streak') {
+          if (wasTicked) {
+            priorStreak++;
+          } else {
+            break;
+          }
         }
       }
 
-      if (priorStreak >= 1) {
+      if (mode === 'missed' && missedDays >= 1) {
+        return { status: 'missed', missedDays };
+      }
+      if (mode === 'streak' && priorStreak >= 1) {
         return { status: 'streak', dayCount: priorStreak + 1 };
       }
       return null;
@@ -2670,6 +3151,19 @@
     }
 
     // Body & MyNetDiary OCR Actions
+    function getLastRecordedActualWeight() {
+      const selIdx = DAYS.findIndex((d) => d.key === selectedDay);
+      // Look backward from the day prior to selectedDay first
+      for (let offset = 1; offset < DAYS.length; offset++) {
+        const idx = (selIdx - offset + DAYS.length) % DAYS.length;
+        const w = appState.body?.daily?.[DAYS[idx].key]?.actualWeight;
+        if (w !== null && w !== undefined && w !== '' && !isNaN(Number(w))) {
+          return Number(w);
+        }
+      }
+      return null;
+    }
+
     function stepForecastWeight(delta) {
       const cur = Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
       appState.body.forecastWeight = Math.max(30, Math.round((cur + delta) * 10) / 10);
@@ -2682,8 +3176,13 @@
         appState.body.daily[selectedDay] = { actualWeight: null, screenshot: '', ocrText: '' };
       }
       const cur = appState.body.daily[selectedDay].actualWeight;
-      const base = cur !== null && cur !== undefined ? Number(cur) : Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
-      appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((base + delta) * 10) / 10);
+      if (cur !== null && cur !== undefined && !isNaN(Number(cur))) {
+        appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((Number(cur) + delta) * 10) / 10);
+      } else {
+        const lastLogged = getLastRecordedActualWeight();
+        const startWt = lastLogged !== null ? lastLogged : Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
+        appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((startWt + delta) * 10) / 10);
+      }
       saveState();
       renderBody();
     }
@@ -2785,7 +3284,9 @@
 
     // Render Daily Habits
     function renderHabits() {
+      renderSleepTracker();
       renderWaterTracker();
+      renderStudyTracker();
       const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
       const stats = getDayCompletionStats(selectedDay);
 
@@ -2831,23 +3332,25 @@
         const streaksOn = Boolean(appState.habitStreaksEnabled);
         const toggleCard = document.createElement('div');
         toggleCard.className =
-          'flex items-center justify-between gap-2 bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-1';
+          'bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-1';
         toggleCard.innerHTML = `
-          <div>
-            <span class="block text-xs font-extrabold text-white">🔥 Streaks &amp; Missed Alerts</span>
-            <span class="block text-[10px] text-[#9ca3af] mt-0.5">Shows consecutive day streaks &amp; flags habits missed yesterday</span>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-xs font-extrabold text-white">🔥 Streaks &amp; Missed Alerts</span>
+              <span class="block text-[10px] text-[#9ca3af] mt-0.5">Shows consecutive day streaks &amp; flags missed scheduled days</span>
+            </div>
+            <button
+              type="button"
+              onclick="toggleHabitStreaksEnabled()"
+              class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all shrink-0 ${
+                streaksOn
+                  ? 'bg-[#10b981]/20 border-[#10b981]/50 text-[#10b981]'
+                  : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
+              }"
+            >
+              ${streaksOn ? '🔥 ON' : 'OFF'}
+            </button>
           </div>
-          <button
-            type="button"
-            onclick="toggleHabitStreaksEnabled()"
-            class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all shrink-0 ${
-              streaksOn
-                ? 'bg-[#10b981]/20 border-[#10b981]/50 text-[#10b981]'
-                : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
-            }"
-          >
-            ${streaksOn ? '🔥 ON' : 'OFF'}
-          </button>
         `;
         listEl.appendChild(toggleCard);
 
@@ -2864,7 +3367,14 @@
           const safeHabitId = escapeHtml(String(h.id));
           const activeDays = Array.isArray(h.days) ? h.days : DAYS.map((d) => d.key);
           const editCard = document.createElement('div');
-          editCard.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 space-y-2';
+          editCard.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 space-y-2 transition-all';
+          editCard.setAttribute('draggable', 'true');
+          editCard.dataset.habitEditIndex = String(idx);
+          editCard.ondragstart = (e) => handleHabitDragStart(e, idx);
+          editCard.ondragover = (e) => handleHabitDragOver(e, idx);
+          editCard.ondragleave = (e) => handleHabitDragLeave(e);
+          editCard.ondrop = (e) => handleHabitDrop(e, idx);
+          editCard.ondragend = (e) => handleHabitDragEnd(e);
 
           const dayPillsHtml = DAYS.map((d) => {
             const on = activeDays.includes(d.key);
@@ -2885,23 +3395,14 @@
 
           editCard.innerHTML = `
             <div class="flex items-center gap-1.5">
-              <div class="flex flex-col gap-0.5 shrink-0">
-                <button
-                  type="button"
-                  onclick="moveHabitRow(${idx}, -1)"
-                  ${idx === 0 ? 'disabled' : ''}
-                  class="w-5 h-4 rounded bg-[#181b22] border border-[#2a2f3d] text-[9px] text-[#9ca3af] hover:text-white disabled:opacity-30 flex items-center justify-center"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  onclick="moveHabitRow(${idx}, 1)"
-                  ${idx === allHabits.length - 1 ? 'disabled' : ''}
-                  class="w-5 h-4 rounded bg-[#181b22] border border-[#2a2f3d] text-[9px] text-[#9ca3af] hover:text-white disabled:opacity-30 flex items-center justify-center"
-                >
-                  ↓
-                </button>
+              <div
+                title="Drag to reorder"
+                ontouchstart="handleHabitTouchStart(event, ${idx})"
+                ontouchmove="handleHabitTouchMove(event)"
+                ontouchend="handleHabitTouchEnd(event)"
+                class="w-6 h-8 rounded-lg bg-[#181b22] border border-[#2a2f3d] text-[#9ca3af] hover:text-white cursor-grab active:cursor-grabbing flex items-center justify-center text-xs font-extrabold select-none shrink-0 touch-none"
+              >
+                ⋮⋮
               </div>
               <input
                 type="text"
@@ -3026,7 +3527,9 @@
         if (streakInfo?.status === 'streak') {
           accountabilityBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#fcd34d] border border-[#f59e0b]/40 shrink-0">🔥 ${streakInfo.dayCount}</span>`;
         } else if (!isChecked && streakInfo?.status === 'missed') {
-          accountabilityBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40 shrink-0">Missed y'day</span>`;
+          const dCount = streakInfo.missedDays || 1;
+          const missedLabel = dCount === 1 ? 'Missed 1 day' : `Missed ${dCount} days`;
+          accountabilityBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40 shrink-0">${missedLabel}</span>`;
         }
 
         row.innerHTML = `
@@ -3508,6 +4011,16 @@
     function renderAll() {
       const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
       document.getElementById('activeDaySubtitle').textContent = `${dayObj.full}, ${dayObj.dateHint} • Week Overview`;
+      const copyBtn = document.getElementById('copyBtn');
+      if (copyBtn) {
+        if (selectedDay === 'SUN') {
+          copyBtn.classList.remove('hidden');
+          copyBtn.classList.add('flex');
+        } else {
+          copyBtn.classList.add('hidden');
+          copyBtn.classList.remove('flex');
+        }
+      }
       renderDayTabs();
       renderHabits();
       renderTodos();
@@ -3834,74 +4347,97 @@
     }
 
     function copySummary() {
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
-      const stats = getDayCompletionStats(selectedDay);
       const countdown = getLenaCountdownInfo();
-      const habitsForDay = getHabitsForDay(selectedDay);
-      const dayChecks = appState.checks[selectedDay] || {};
-      const daySleep = appState.sleep[selectedDay] || {};
-      const waterLitres = clampWaterLitres(appState.water?.[selectedDay] || 0).toFixed(1);
-      const todos = appState.todos[selectedDay] || [];
-      const dayTxs = appState.finance.transactions[selectedDay] || [];
       const totals = computeWeeklyFinanceTotals();
       const budgetCap = Number(appState.finance.weeklyBudget) > 0 ? Number(appState.finance.weeklyBudget) : DEFAULT_WEEKLY_BUDGET;
-      const dayBody = appState.body.daily[selectedDay] || {};
-      const forecastWt = Number(appState.body.forecastWeight || 93.0).toFixed(1);
-      const actualWt =
-        dayBody.actualWeight !== null && dayBody.actualWeight !== undefined
-          ? `${Number(dayBody.actualWeight).toFixed(1)} kg`
+      const cardUsed = Math.max(0, Number(appState.finance.creditCardUsed) || 0);
+      const cardAvail = Math.round((CREDIT_CARD_LIMIT - cardUsed) * 100) / 100;
+      const forecastWt = Number(appState.body.forecastWeight || BASELINE_WEIGHT).toFixed(1);
+
+      let totalWeekReq = 0;
+      let totalWeekDone = 0;
+      let totalWeekWater = 0;
+      let totalWeekStudy = 0;
+      const loggedWeights = [];
+
+      DAYS.forEach((d) => {
+        const st = getDayCompletionStats(d.key);
+        totalWeekReq += st.totalRequired;
+        totalWeekDone += st.completedCount;
+        totalWeekWater += clampWaterLitres(appState.water?.[d.key] || 0);
+        totalWeekStudy += clampStudyHours(appState.study?.[d.key] || 0);
+        const w = appState.body?.daily?.[d.key]?.actualWeight;
+        if (w !== null && w !== undefined && !isNaN(Number(w))) {
+          loggedWeights.push({ day: d.short, wt: Number(w) });
+        }
+      });
+
+      const weekPct = totalWeekReq > 0 ? Math.round((totalWeekDone / totalWeekReq) * 100) : 0;
+      const latestWtStr =
+        loggedWeights.length > 0
+          ? `${loggedWeights[loggedWeights.length - 1].wt.toFixed(1)} kg (${loggedWeights[loggedWeights.length - 1].day})`
           : 'Not logged';
 
       const lines = [
-        `📋 COMMAND CENTRE — ${dayObj.full.toUpperCase()} (${dayObj.dateHint})`,
+        `📊 COMMAND CENTRE — WEEKLY PROGRESS REPORT (${DAYS[0].dateHint} – ${DAYS[6].dateHint})`,
         `Countdown: ${countdown.text} (${countdown.activeWeekLabel})`,
-        `Progress: ${stats.completedCount}/${stats.totalRequired} (${stats.pct}%)`,
-        `Sleep: Wake ${daySleep.wakeTime || '—'} | Bed ${daySleep.bedTime || '—'} | Water: ${waterLitres} / 3.6 L`,
-        ``,
-        `HABITS:`,
-      ];
-
-      habitsForDay.forEach((h) => {
-        if (h.type === 'time') return;
-        const checked = Boolean(dayChecks[h.id]);
-        const tags = [];
-        if (h.priority) tags.push('PRIORITY');
-        if (h.optional) tags.push(h.badge || 'Optional');
-        const suffix = tags.length > 0 ? ` [${tags.join(' • ')}]` : '';
-        lines.push(`${checked ? '✅' : '⬜'} ${h.label}${suffix}`);
-      });
-
-      if (todos.length > 0) {
-        lines.push(``, `TO-DO'S (${todos.filter((t) => t.done).length}/${todos.length} Done):`);
-        todos.forEach((t) => {
-          const prioTag = t.priority ? ' [PRIORITY]' : '';
-          lines.push(`${t.done ? '✅' : '⬜'} ${t.text}${prioTag}`);
-        });
-      }
-
-      lines.push(
-        ``,
-        `BODY & MYNETDIARY:`,
-        `Weight: Actual ${actualWt} vs Forecast ${forecastWt} kg`,
-        `MyNetDiary: ${dayBody.screenshot ? 'Screenshot attached' : 'Not uploaded'}`
-      );
-
-      if (dayBody.ocrText && dayBody.ocrText.trim()) {
-        lines.push(dayBody.ocrText.trim());
-      }
-
-      lines.push(
+        `Weekly Habits: ${totalWeekDone}/${totalWeekReq} (${weekPct}%) | Total Water: ${totalWeekWater.toFixed(1)} L | Total Study: ${totalWeekStudy.toFixed(1)} h`,
+        `Weight: Latest ${latestWtStr} vs Forecast ${forecastWt} kg`,
         ``,
         `WEEKLY CASH FLOW (Bankwest $${Number(appState.finance.bankwestBalance).toFixed(2)} @ 5.50%):`,
-        `Interest: $${totals.dailyInterest.toFixed(2)}/day ($${totals.weeklyInterest.toFixed(2)}/wk) | Wk Spend: $${totals.totalSpend.toFixed(2)} / $${budgetCap.toFixed(0)} | Other Inc: $${totals.totalOtherIncome.toFixed(2)} | Net: ${totals.netWeekly >= 0 ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)}`
-      );
+        `Interest: $${totals.weeklyInterest.toFixed(2)}/wk ($${totals.dailyInterest.toFixed(2)}/day) | Wk Spend: $${totals.totalSpend.toFixed(2)} / $${budgetCap.toFixed(0)} | Income: $${totals.totalOtherIncome.toFixed(2)} | Net: ${totals.netWeekly >= 0 ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)}`,
+        `Credit Card: $${cardAvail.toFixed(2)} available ($${cardUsed.toFixed(2)} used)`,
+        ``,
+        `DAY-BY-DAY BREAKDOWN:`,
+      ];
 
-      if (dayTxs.length > 0) {
-        lines.push(`${dayObj.full} Entries:`);
-        dayTxs.forEach((tx) => {
-          lines.push(`• ${tx.type === 'income' ? '+' : '-'}$${Number(tx.amount).toFixed(2)} (${tx.note})`);
-        });
-      }
+      DAYS.forEach((d) => {
+        const k = d.key;
+        const st = getDayCompletionStats(k);
+        const priorKey = getPriorDayKey(k);
+        const priorBed = appState.sleep?.[priorKey]?.bedTime || '';
+        const daySleep = appState.sleep?.[k] || {};
+        const sleepHrs = calculateSleepDurationHours(priorBed, daySleep.wakeTime);
+        const sleepStr = sleepHrs !== null ? formatHoursMinutes(sleepHrs) : '—';
+        const waterStr = `${clampWaterLitres(appState.water?.[k] || 0).toFixed(1)}L`;
+        const studyStr = `${clampStudyHours(appState.study?.[k] || 0).toFixed(1)}h`;
+        const dayWt = appState.body?.daily?.[k]?.actualWeight;
+        const wtStr = dayWt !== null && dayWt !== undefined ? `${Number(dayWt).toFixed(1)}kg` : '—';
+        const dayTodos = appState.todos?.[k] || [];
+        const dayTxs = appState.finance?.transactions?.[k] || [];
+        const dayOcr = (appState.body?.daily?.[k]?.ocrText || '').trim();
+
+        lines.push(
+          ``,
+          `• ${d.full} (${d.dateHint}): Habits ${st.completedCount}/${st.totalRequired} (${st.pct}%) | Sleep ${sleepStr} | Water ${waterStr} | Study ${studyStr} | Wt ${wtStr}`
+        );
+
+        const habitsForDay = getHabitsForDay(k).filter((h) => h.type !== 'time');
+        if (habitsForDay.length > 0) {
+          const habitSummary = habitsForDay
+            .map((h) => `${appState.checks?.[k]?.[h.id] ? '✅' : '⬜'} ${h.label}`)
+            .join(', ');
+          lines.push(`  Habits: ${habitSummary}`);
+        }
+
+        if (dayTodos.length > 0) {
+          const todoSummary = dayTodos
+            .map((t) => `${t.done ? '✅' : '⬜'} ${t.text}`)
+            .join(', ');
+          lines.push(`  To-Do's: ${todoSummary}`);
+        }
+
+        if (dayTxs.length > 0) {
+          const txSummary = dayTxs
+            .map((tx) => `${tx.type === 'income' ? '+' : '-'}$${Number(tx.amount).toFixed(2)} (${tx.note})`)
+            .join(', ');
+          lines.push(`  Cash Flow: ${txSummary}`);
+        }
+
+        if (dayOcr) {
+          lines.push(`  MyNetDiary: ${dayOcr.replace(/\n+/g, ' | ')}`);
+        }
+      });
 
       const summaryText = lines.join('\n');
       const ta = document.createElement('textarea');
@@ -3914,9 +4450,9 @@
         document.execCommand('copy');
         const btnText = document.getElementById('copyBtnText');
         btnText.textContent = 'Copied!';
-        showToast('Daily summary copied to clipboard');
+        showToast('Weekly Progress Report copied to clipboard');
         setTimeout(() => {
-          btnText.textContent = 'Copy';
+          btnText.textContent = 'Progress Report';
         }, 1800);
       } catch (e) {
         showToast('Copy failed — try selecting manually');
