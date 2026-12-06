@@ -84,6 +84,33 @@
       filter: invert(0.8);
       cursor: pointer;
     }
+    input[type="range"].water-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].water-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 2px solid #3b82f6;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    input[type="range"].water-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 2px solid #3b82f6;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#0f1115] text-[#f3f4f6] pb-12 selection:bg-[#3b82f6] selection:text-white">
@@ -128,6 +155,54 @@
     </div>
   </div>
 
+  <!-- Restore / Recovery Modal -->
+  <div
+    id="recoveryModal"
+    onclick="if(event.target===this) closeRecoveryModal()"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-md bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">Data Vault &amp; Recovery</h3>
+          <p class="text-[11px] text-[#9ca3af] mt-0.5">Auto-saved local snapshots &amp; JSON backup restore</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeRecoveryModal()"
+          class="w-7 h-7 rounded-lg bg-[#0f1115] border border-[#2a2f3d] text-[#9ca3af] hover:text-white text-xs font-bold"
+        >
+          ×
+        </button>
+      </div>
+
+      <div id="snapshotListContainer" class="space-y-2 max-h-60 overflow-y-auto mb-3"></div>
+
+      <div class="border-t border-[#2a2f3d] pt-3 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="downloadBackupJson()"
+          class="bg-[#10b981]/15 hover:bg-[#10b981]/25 border border-[#10b981]/40 text-[#10b981] text-xs font-bold px-3 py-2 rounded-xl transition-all"
+        >
+          Download JSON Backup
+        </button>
+        <label
+          for="restoreJsonInput"
+          class="cursor-pointer bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#93c5fd] text-xs font-bold px-3 py-2 rounded-xl transition-all"
+        >
+          Import JSON File
+        </label>
+        <input
+          id="restoreJsonInput"
+          type="file"
+          accept=".json,application/json"
+          onchange="importBackupJson(event)"
+          class="hidden"
+        />
+      </div>
+    </div>
+  </div>
+
   <!-- Main Responsive Container -->
   <div id="appShell" class="hidden max-w-lg lg:max-w-6xl mx-auto px-4 lg:px-6 pt-4">
     
@@ -144,15 +219,18 @@
               <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span>
               <span id="lenaCountdownText">25 Weeks to Lena Arrives</span>
             </span>
-            <span
+            <button
+              type="button"
+              onclick="pullFromCloud(false)"
+              title="Tap to force safe merge & sync now"
               id="syncStatusBadge"
-              class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]"
+              class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] hover:border-[#3b82f6] transition-colors"
             >
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#9ca3af]"></span>
               <span id="syncStatusText">Connecting...</span>
-            </span>
+            </button>
           </div>
-          <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5">Saturday, Dec 5 • Week Overview</p>
+          <p id="activeDaySubtitle" class="text-xs font-medium text-[#9ca3af] mt-0.5">Sunday, Dec 6 • Week Overview</p>
         </div>
 
         <!-- MON - SUN Day Switcher Bar -->
@@ -163,6 +241,15 @@
         ></nav>
 
         <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="openRecoveryModal()"
+            title="Restore from local snapshots or download JSON backup"
+            class="flex items-center gap-1 bg-[#181b22] hover:bg-[#222630] active:scale-95 text-[#9ca3af] hover:text-white border border-[#2a2f3d] font-bold text-xs px-2.5 py-2 rounded-xl transition-all duration-150"
+          >
+            <span>Vault</span>
+          </button>
+
           <button
             type="button"
             onclick="lockApp()"
@@ -215,7 +302,7 @@
                 id="progressLabel"
                 class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40"
               >
-                0 / 12 Completed
+                0 / 0 Completed
               </span>
               <span id="progressPercent" class="text-[#fca5a5] font-extrabold">0%</span>
               <button
@@ -245,6 +332,41 @@
               <p class="text-[11px] text-[#9ca3af] mt-0.5">Priority items stay highlighted red until completed</p>
             </div>
             <span class="text-[10px] font-bold text-[#9ca3af]">Tap ★ to toggle priority</span>
+          </div>
+
+          <!-- Daily Water Intake Slider (3.6L Goal) -->
+          <div id="waterTrackerBox" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-white">💧 Water Intake</span>
+                <span
+                  id="waterTargetBadge"
+                  class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35"
+                >
+                  3.6L Goal
+                </span>
+              </div>
+              <span id="waterValueDisplay" class="text-xs font-extrabold text-[#93c5fd] tabular-nums">0.0 / 3.6 L</span>
+            </div>
+            <input
+              id="waterSliderInput"
+              type="range"
+              min="0"
+              max="3.6"
+              step="0.1"
+              value="0"
+              aria-label="Daily water intake in litres"
+              oninput="previewWaterIntake(this.value)"
+              onchange="updateWaterIntake(this.value)"
+              class="water-slider w-full bg-[#181b22] cursor-pointer"
+            />
+            <div class="flex justify-between text-[9px] font-bold text-[#6b7280] mt-1 tabular-nums">
+              <span>0.0L</span>
+              <span>0.9L</span>
+              <span>1.8L</span>
+              <span>2.7L</span>
+              <span>3.6L</span>
+            </div>
           </div>
 
           <div id="habitList" class="flex flex-col gap-2" role="list"></div>
@@ -303,7 +425,7 @@
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-bold text-white uppercase tracking-wider">To-Do's for the Day</h2>
-              <p id="todoDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday One-Off Tasks</p>
+              <p id="todoDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Sunday One-Off Tasks</p>
             </div>
             <div class="flex items-center gap-2">
               <span id="todoCountBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#0f1115] text-[#9ca3af] border border-[#2a2f3d]">
@@ -352,12 +474,22 @@
         <!-- Card 2: Weekly Cash Flow Tracker -->
         <section class="bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-4" aria-label="Weekly Cash Flow Tracker">
           <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
-              <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
+            <div class="flex items-center gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white uppercase tracking-wider">Weekly Cash Flow</h2>
+                <p class="text-[11px] text-[#9ca3af] mt-0.5">Bankwest 5.50% p.a. + Daily Spend/Income</p>
+              </div>
+              <button
+                type="button"
+                onclick="openGroceryModal()"
+                title="Open Grocery Checklist"
+                class="w-8 h-8 rounded-xl bg-[#0f1115] hover:bg-[#222630] border border-[#2a2f3d] text-[#10b981] flex items-center justify-center transition-all active:scale-95 shrink-0"
+              >
+                🛒
+              </button>
             </div>
             <span id="weeklyNetBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
-              +$180.60 Net
+              +$0.00 Net
             </span>
           </div>
 
@@ -369,7 +501,7 @@
                   Bankwest Savings Balance (5.50% p.a.)
                 </label>
                 <span id="dailyInterestSub" class="block text-[11px] font-semibold text-[#10b981] mt-0.5">
-                  $25.80/day • $180.60/wk
+                  $0.00/day • $0.00/wk
                 </span>
               </div>
               <div class="flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#10b981] rounded-xl px-3 py-1.5 w-36 shrink-0">
@@ -387,18 +519,43 @@
             </div>
           </div>
 
-          <!-- Summary Row: Weekly Interest, Weekly Spend vs Budget, Other Income -->
+          <!-- Summary Row: Weekly Interest, Weekly Spend vs Editable Budget Bar, Other Income -->
           <div class="grid grid-cols-3 gap-2 mb-3">
             <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Interest/Wk</span>
-              <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$180.60</div>
-              <span id="dailyInterestCardSub" class="block text-[10px] text-[#9ca3af] mt-0.5">$25.80/day</span>
+              <div id="weeklyInterestDisplay" class="text-sm font-extrabold text-[#10b981] mt-1 tabular-nums">$0.00</div>
+              <span id="dailyInterestCardSub" class="block text-[10px] text-[#9ca3af] mt-0.5">$0.00/day</span>
             </div>
 
-            <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
+            <div id="weeklySpendCard" class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 transition-colors">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Wk Spend</span>
+                <span id="weeklyBudgetPctBadge" class="text-[9px] font-extrabold text-[#10b981] tabular-nums">0%</span>
+              </div>
               <div id="weeklySpendTotal" class="text-sm font-extrabold text-white mt-1 tabular-nums">$0.00</div>
-              <span id="weeklyBudgetSub" class="block text-[10px] text-[#9ca3af] mt-0.5">of $200 budget</span>
+              <div class="w-full h-1.5 bg-[#181b22] rounded-full overflow-hidden border border-[#2a2f3d]/70 mt-1.5 mb-1">
+                <div
+                  id="weeklyBudgetBarFill"
+                  class="h-full bg-[#10b981] rounded-full transition-all duration-300"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <label for="weeklyBudgetCapInput" class="flex items-center justify-between gap-1 text-[10px] text-[#9ca3af] cursor-text">
+                <span>Cap:</span>
+                <span class="inline-flex items-center bg-[#181b22] border border-[#2a2f3d] focus-within:border-[#3b82f6] rounded px-1.5 py-0.5">
+                  <span class="text-[9px] font-bold text-[#9ca3af] mr-0.5">$</span>
+                  <input
+                    id="weeklyBudgetCapInput"
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputmode="decimal"
+                    aria-label="Editable weekly spending budget cap"
+                    onchange="updateWeeklyBudgetCap(this.value)"
+                    class="w-11 bg-transparent text-[10px] font-extrabold text-white text-right tabular-nums focus:outline-none"
+                  />
+                </span>
+              </label>
             </div>
 
             <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5">
@@ -408,10 +565,37 @@
             </div>
           </div>
 
+          <!-- $1,000 Credit Card Tracker & Replenish from Bankwest Savings -->
+          <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3 mb-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Credit Card ($1,000 Limit)</span>
+                  <span id="creditCardUsedBadge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]">
+                    $0.00 Used
+                  </span>
+                </div>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span id="creditCardAvailableDisplay" class="text-sm font-extrabold text-[#10b981] tabular-nums">$1,000.00</span>
+                  <span class="text-[10px] text-[#9ca3af]">available</span>
+                </div>
+              </div>
+              <button
+                id="replenishCardBtn"
+                type="button"
+                onclick="replenishCreditCardFromSavings()"
+                disabled
+                class="bg-[#10b981]/15 hover:bg-[#10b981]/25 disabled:opacity-40 disabled:pointer-events-none border border-[#10b981]/45 text-[#10b981] text-xs font-extrabold px-3 py-2 rounded-xl transition-all active:scale-95 shrink-0"
+              >
+                Replenish from Savings
+              </button>
+            </div>
+          </div>
+
           <!-- Quick Daily Transaction Entry for Selected Day -->
           <div class="bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3">
             <div class="flex items-center justify-between mb-2">
-              <span id="txDayHeader" class="text-xs font-bold text-[#f3f4f6]">Saturday Entries</span>
+              <span id="txDayHeader" class="text-xs font-bold text-[#f3f4f6]">Sunday Entries</span>
               <span id="txDayNet" class="text-[11px] font-semibold text-[#9ca3af]">$0.00 today</span>
             </div>
 
@@ -473,7 +657,7 @@
             <div class="flex items-center justify-between mb-3">
               <div>
                 <h2 class="text-sm font-bold text-white uppercase tracking-wider">Body &amp; MyNetDiary</h2>
-                <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Saturday Weigh-In &amp; Calorie Log</p>
+                <p id="bodyDaySubtitle" class="text-[11px] text-[#9ca3af] mt-0.5">Sunday Weigh-In &amp; Calorie Log</p>
               </div>
               <span id="weightDeltaBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/15 text-[#fca5a5] border border-[#ef4444]/40">
                 Not logged
@@ -763,222 +947,94 @@
     Copied to clipboard
   </div>
 
+  <!-- Standalone Grocery Checklist Modal (Hides main days workspace while open) -->
+  <div
+    id="groceryModal"
+    class="hidden fixed inset-0 z-50 bg-[#0f1115] flex flex-col p-4 lg:p-8 overflow-y-auto"
+  >
+    <div class="max-w-md w-full mx-auto bg-[#181b22] border border-[#2a2f3d] rounded-2xl p-5 shadow-2xl flex flex-col my-auto">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#2a2f3d]">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛒</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">Grocery Checklist</h3>
+            <p class="text-[11px] text-[#9ca3af]">Check items off as you shop</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeGroceryModal()"
+          class="w-8 h-8 rounded-xl bg-[#0f1115] border border-[#2a2f3d] text-[#9ca3af] hover:text-white text-sm font-bold flex items-center justify-center transition-all"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Add Grocery Item Input -->
+      <div class="flex gap-2 mb-3">
+        <input
+          id="newGroceryInput"
+          type="text"
+          placeholder="Add grocery item..."
+          onkeydown="if(event.key==='Enter') addGroceryItem()"
+          class="flex-1 min-w-0 bg-[#0f1115] border border-[#2a2f3d] focus:border-[#10b981] focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-[#6b7280]"
+        />
+        <button
+          type="button"
+          onclick="addGroceryItem()"
+          class="bg-[#10b981] hover:bg-[#059669] active:scale-95 text-[#052e16] text-xs font-bold px-4 py-2 rounded-xl transition-all shrink-0"
+        >
+          Add
+        </button>
+      </div>
+
+      <!-- Grocery Items List -->
+      <div id="groceryList" class="space-y-2 max-h-96 overflow-y-auto mb-4"></div>
+
+      <div class="border-t border-[#2a2f3d] pt-3 flex items-center justify-between">
+        <button
+          type="button"
+          onclick="clearCheckedGroceries()"
+          class="text-xs font-semibold text-[#9ca3af] hover:text-white transition-colors"
+        >
+          Clear Checked
+        </button>
+        <button
+          type="button"
+          onclick="closeGroceryModal()"
+          class="bg-[#3b82f6] hover:bg-[#2563eb] text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition-all"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // Unified Single Storage Key & Hardened Vault Keys
+    const STORAGE_KEY = 'command_centre';
+    const SNAPSHOTS_KEY = 'command_centre_snapshots_v1';
+    const PEAK_SNAPSHOT_KEY = 'command_centre_peak_snapshot_v1';
+    const ANCHOR_SNAPSHOT_KEY = 'command_centre_anchor_snapshot_v1';
+    const BANKWEST_RATE = 0.055;
+    const CREDIT_CARD_LIMIT = 1000;
+    const DEFAULT_WEEKLY_BUDGET = 200;
+    const BASELINE_WEIGHT = 93.0;
+
     // Security PIN & Supabase Live-Sync Config (Dedicated row 'command_centre' in app_sync)
     const APP_PIN = '5362';
     const PIN_STORAGE_KEY = 'command_centre_unlocked_v1';
     const SUPABASE_URL = 'https://gddmuzdakwcfqsfhcexg.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_UA9_V_hhjF3PKmHQF88wmg_GIEWMKt_';
     const SYNC_ROW_ID = 'command_centre';
+    const SCHEMA_VERSION = 7;
 
-    let supabaseClient = null;
-    let syncPushTimer = null;
-    let syncPollInterval = null;
-    let isApplyingRemoteUpdate = false;
-    let lastSyncedTimestamp = '';
+    // Empty starter arrays so opening a fresh browser or preview never injects placeholder items into live cloud sync
+    const DEFAULT_HABITS = [];
+    const DEFAULT_TIMELINE = [];
 
-    function setSyncBadge(state, label) {
-      const badge = document.getElementById('syncStatusBadge');
-      const dot = document.getElementById('syncStatusDot');
-      const text = document.getElementById('syncStatusText');
-      if (!badge || !dot || !text) return;
-      text.textContent = label;
-      if (state === 'ok') {
-        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981]';
-      } else if (state === 'syncing') {
-        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#3b82f6] animate-ping';
-      } else {
-        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#fcd34d] border border-[#f59e0b]/35';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#f59e0b]';
-      }
-    }
-
-    function initSupabaseClient(pinValue) {
-      if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY) {
-        setSyncBadge('offline', 'Local Only');
-        return null;
-      }
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      return supabaseClient;
-    }
-
-    async function pullFromCloud(silent = false) {
-      if (!supabaseClient) return;
-      if (!silent) setSyncBadge('syncing', 'Syncing...');
-      try {
-        const { data, error } = await supabaseClient
-          .from('app_sync')
-          .select('data, updated_at')
-          .eq('id', SYNC_ROW_ID)
-          .maybeSingle();
-
-        if (error) {
-          setSyncBadge('offline', 'Sync Blocked');
-          if (!silent) showToast('Supabase: ' + (error.message || 'Read blocked'));
-          return;
-        }
-
-        if (data && data.data && Object.keys(data.data).length > 0) {
-          if (data.updated_at && data.updated_at !== lastSyncedTimestamp) {
-            isApplyingRemoteUpdate = true;
-            lastSyncedTimestamp = data.updated_at;
-            appState = normalizeLoadedState(data.data, false);
-            try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {}
-            rolloverIncompleteTodos(false);
-            renderAll();
-            isApplyingRemoteUpdate = false;
-          }
-          setSyncBadge('ok', 'Live Sync');
-        } else {
-          // Seed initial cloud row with current local state
-          await pushToCloudNow();
-        }
-      } catch (err) {
-        setSyncBadge('offline', 'Offline · Local');
-      }
-    }
-
-    async function pushToCloudNow() {
-      if (!supabaseClient || isApplyingRemoteUpdate) return;
-      setSyncBadge('syncing', 'Saving...');
-      try {
-        const nowIso = new Date().toISOString();
-        const { error } = await supabaseClient
-          .from('app_sync')
-          .upsert(
-            {
-              id: SYNC_ROW_ID,
-              data: appState,
-              updated_at: nowIso,
-            },
-            { onConflict: 'id' }
-          );
-
-        if (error) {
-          setSyncBadge('offline', 'Sync Error');
-          showToast('Supabase save error: ' + (error.message || 'Write blocked'));
-          return;
-        }
-        lastSyncedTimestamp = nowIso;
-        setSyncBadge('ok', 'Live Sync');
-      } catch (err) {
-        setSyncBadge('offline', 'Offline · Local');
-      }
-    }
-
-    function queueCloudSync() {
-      if (!supabaseClient || isApplyingRemoteUpdate) return;
-      clearTimeout(syncPushTimer);
-      syncPushTimer = setTimeout(() => {
-        pushToCloudNow();
-      }, 450);
-    }
-
-    function subscribeRealtimeSync() {
-      if (!supabaseClient) return;
-
-      // Keep a lightweight HTTPS poll fallback (works in both sandboxed previews and standalone apps)
-      clearInterval(syncPollInterval);
-      syncPollInterval = setInterval(() => {
-        if (document.visibilityState === 'visible') {
-          pullFromCloud(true);
-        }
-      }, 15000);
-
-      // Skip WebSockets inside sandboxed iframe previews where wss:// is blocked
-      const isSandboxedPreview =
-        window.self !== window.top ||
-        location.protocol === 'blob:' ||
-        location.hostname.endsWith('.scf.usercontent.goog');
-
-      if (isSandboxedPreview) return;
-
-      try {
-        const channel = supabaseClient
-          .channel('command_centre_sync_channel')
-          .on(
-            'postgres_changes',
-            {
-              event: '*',
-              schema: 'public',
-              table: 'app_sync',
-              filter: `id=eq.${SYNC_ROW_ID}`,
-            },
-            (payload) => {
-              const row = payload.new;
-              if (!row || !row.data || row.updated_at === lastSyncedTimestamp) return;
-              isApplyingRemoteUpdate = true;
-              lastSyncedTimestamp = row.updated_at;
-              appState = normalizeLoadedState(row.data, false);
-              try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-              } catch (e) {}
-              rolloverIncompleteTodos(false);
-              renderAll();
-              isApplyingRemoteUpdate = false;
-              setSyncBadge('ok', 'Live Sync');
-            }
-          );
-
-        const subResult = channel.subscribe();
-        if (subResult && typeof subResult.catch === 'function') {
-          subResult.catch(() => {});
-        }
-      } catch (err) {
-        // Fallback HTTPS polling handles sync if WebSockets are unavailable
-      }
-    }
-
-    function unlockApp(pinValue, persistDevice) {
-      if (persistDevice) {
-        try {
-          localStorage.setItem(PIN_STORAGE_KEY, pinValue);
-        } catch (e) {}
-      }
-      document.getElementById('pinLockOverlay').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('hidden');
-      initSupabaseClient(pinValue);
-      rolloverIncompleteTodos(false);
-      renderAll();
-      pullFromCloud(false).then(() => {
-        subscribeRealtimeSync();
-      });
-    }
-
-    function submitPin() {
-      const input = document.getElementById('pinInput');
-      const errEl = document.getElementById('pinErrorMsg');
-      const remember = document.getElementById('rememberDeviceCheckbox').checked;
-      const entered = (input.value || '').trim();
-
-      if (entered === APP_PIN) {
-        errEl.classList.add('hidden');
-        input.value = '';
-        unlockApp(entered, remember);
-      } else {
-        errEl.classList.remove('hidden');
-        input.value = '';
-        input.focus();
-      }
-    }
-
-    function lockApp() {
-      try {
-        localStorage.removeItem(PIN_STORAGE_KEY);
-      } catch (e) {}
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('pinLockOverlay').classList.remove('hidden');
-      document.getElementById('pinInput').value = '';
-      document.getElementById('pinInput').focus();
-    }
-
-    // Dynamically build MON-SUN with live calendar dates for the current week
-    const DAYS = (function buildWeekDays() {
-      const specs = [
+    function buildWeekDays() {
+      const meta = [
         { key: 'MON', short: 'MON', full: 'Monday' },
         { key: 'TUE', short: 'TUE', full: 'Tuesday' },
         { key: 'WED', short: 'WED', full: 'Wednesday' },
@@ -988,286 +1044,159 @@
         { key: 'SUN', short: 'SUN', full: 'Sunday' },
       ];
       const now = new Date();
-      const dayOfWeek = now.getDay();
-      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const jsDay = now.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-      return specs.map((spec, idx) => {
+      return meta.map((m, idx) => {
         const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
         return {
-          ...spec,
+          ...m,
           dateHint: `${months[d.getMonth()]} ${d.getDate()}`,
         };
       });
-    })();
-
-    const DEFAULT_HABITS = [
-      { id: 'wake_time', label: 'Wake Up', type: 'time', field: 'wakeTime', locked: true },
-      { id: 'sun_water', label: 'Sun / Water' },
-      { id: 'duo_chess_piano', label: 'Duo/Chess/Piano' },
-      { id: 'breakfast', label: 'Breakfast' },
-      { id: 'study_3h', label: 'Study 3 HRS', priority: true },
-      { id: 'lunch', label: 'Lunch' },
-      { id: 'study_5h', label: 'Study 5 HRS', priority: true },
-      { id: 'gym', label: 'Gym' },
-      { id: 'dinner', label: 'Dinner' },
-      { id: 'tutor', label: 'Tutor', priority: true },
-      { id: 'russian', label: 'Russian' },
-      { id: 'stretches', label: 'Stretches' },
-      { id: 'work', label: 'Work', optional: true, badge: 'Optional' },
-      { id: 'bed_time', label: 'Bedtime', type: 'time', field: 'bedTime', locked: true },
-    ];
-
-    const STORAGE_KEY = 'command_centre_weekly_v6';
-    const LEGACY_STORAGE_KEYS = [
-      'command_centre_weekly_v5',
-      'command_centre_weekly_v4',
-      'command_centre_weekly_v3',
-      'command_centre_weekly_v2',
-    ];
-    const BANKWEST_RATE = 0.055;
-    const BASELINE_WEIGHT = 93.0;
-
-    function getLocalDateStamp(dateObj = new Date()) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
     }
 
-    function normalizeLoadedState(parsed, migratedFromLegacy = false) {
-      const def = getDefaultState();
-      if (!parsed || typeof parsed !== 'object') return def;
-
-      const mergedDailyBody = { ...def.body.daily };
-      DAYS.forEach((d) => {
-        const prevDay = parsed.body?.daily?.[d.key] || {};
-        mergedDailyBody[d.key] = {
-          actualWeight:
-            prevDay.actualWeight !== undefined && prevDay.actualWeight !== '' && prevDay.actualWeight !== null
-              ? Number(prevDay.actualWeight)
-              : null,
-          screenshot: prevDay.screenshot || '',
-          ocrText: prevDay.ocrText || '',
-        };
-      });
-
-      const mergedTx = { ...def.finance.transactions };
-      DAYS.forEach((d) => {
-        mergedTx[d.key] = Array.isArray(parsed.finance?.transactions?.[d.key])
-          ? parsed.finance.transactions[d.key]
-          : [];
-      });
-
-      const mergedTodos = { ...def.todos };
-      DAYS.forEach((d) => {
-        mergedTodos[d.key] = Array.isArray(parsed.todos?.[d.key])
-          ? parsed.todos[d.key].map((t) => ({ ...t, priority: Boolean(t.priority) }))
-          : [];
-      });
-
-      const mergedMasterTodos = Array.isArray(parsed.masterTodos)
-        ? parsed.masterTodos.map((t) => ({ ...t, priority: Boolean(t.priority) }))
-        : [];
-
-      const mergedSleep = { ...def.sleep };
-      DAYS.forEach((d) => {
-        mergedSleep[d.key] = {
-          ...def.sleep[d.key],
-          ...(parsed.sleep && parsed.sleep[d.key] ? parsed.sleep[d.key] : {}),
-        };
-      });
-
-      const priorityIds = new Set(['study_3h', 'study_5h', 'tutor']);
-      const savedHabits =
-        Array.isArray(parsed.habits) && parsed.habits.length > 0
-          ? parsed.habits.map((h) => ({
-              ...h,
-              priority:
-                h.priority !== undefined
-                  ? Boolean(h.priority)
-                  : migratedFromLegacy && priorityIds.has(h.id),
-            }))
-          : def.habits;
-
-      return {
-        habits: savedHabits,
-        checks: { ...def.checks, ...(parsed.checks || {}) },
-        todos: mergedTodos,
-        masterTodos: mergedMasterTodos,
-        lastRolloverDate: parsed.lastRolloverDate || getLocalDateStamp(),
-        sleep: mergedSleep,
-        finance: {
-          bankwestBalance:
-            parsed.finance?.bankwestBalance !== undefined && !isNaN(Number(parsed.finance.bankwestBalance))
-              ? Number(parsed.finance.bankwestBalance)
-              : def.finance.bankwestBalance,
-          weeklySpendBudget: 200,
-          transactions: mergedTx,
-        },
-        body: {
-          forecastWeight:
-            parsed.body?.forecastWeight !== undefined && !isNaN(Number(parsed.body.forecastWeight))
-              ? Number(parsed.body.forecastWeight)
-              : def.body.forecastWeight,
-          daily: mergedDailyBody,
-        },
-        timeline:
-          Array.isArray(parsed.timeline) && parsed.timeline.length > 0
-            ? parsed.timeline
-            : def.timeline,
-      };
-    }
-
-    const DEFAULT_TIMELINE = [
-      { id: 'tl_1', calWk: '49', weekLabel: 'Week 25', milestone: '', note: 'Tax Return', payday: true, targetWt: '93kg', active: true },
-      { id: 'tl_2', calWk: '50', weekLabel: 'Week 24', milestone: 'Cert 4 Nutrition Begins', note: 'Piano Lesson?', payday: false, targetWt: '92kg', active: false },
-      { id: 'tl_3', calWk: '51', weekLabel: 'Week 23', milestone: '', note: '', payday: false, targetWt: '91kg', active: false },
-      { id: 'tl_4', calWk: '52', weekLabel: 'Week 22', milestone: 'Do Shifts For MJ', note: '', payday: false, targetWt: '90kg', active: false },
-      { id: 'tl_5', calWk: '53', weekLabel: 'Week 21', milestone: 'Sydney Week', note: '', payday: true, targetWt: '89kg', active: false },
-      { id: 'tl_6', calWk: '1', weekLabel: 'Week 20', milestone: '', note: '', payday: false, targetWt: '88kg', active: false },
-      { id: 'tl_7', calWk: '2', weekLabel: 'Week 19', milestone: '', note: '', payday: false, targetWt: '87kg', active: false },
-      { id: 'tl_8', calWk: '3', weekLabel: 'Week 18', milestone: '', note: '', payday: false, targetWt: '86kg', active: false },
-      { id: 'tl_9', calWk: '4', weekLabel: 'Week 17', milestone: '', note: '', payday: false, targetWt: '85kg', active: false },
-      { id: 'tl_10', calWk: '5', weekLabel: 'Week 16', milestone: '', note: '', payday: true, targetWt: '84kg', active: false },
-      { id: 'tl_11', calWk: '6', weekLabel: 'Week 15', milestone: 'Cert 3 Begins', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_12', calWk: '7', weekLabel: 'Week 14', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_13', calWk: '8', weekLabel: 'Week 13', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_14', calWk: '9', weekLabel: 'Week 12', milestone: '', note: '', payday: true, targetWt: '', active: false },
-      { id: 'tl_15', calWk: '10', weekLabel: 'Week 11', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_16', calWk: '11', weekLabel: 'Week 10', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_17', calWk: '12', weekLabel: 'Week 9', milestone: 'Cert 3 Ends', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_18', calWk: '13', weekLabel: 'Week 8', milestone: 'Cert 4 Begins', note: '', payday: true, targetWt: '', active: false },
-      { id: 'tl_19', calWk: '14', weekLabel: 'Week 7', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_20', calWk: '15', weekLabel: 'Week 6', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_21', calWk: '16', weekLabel: 'Week 5', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_22', calWk: '17', weekLabel: 'Week 4', milestone: '', note: '', payday: true, targetWt: '', active: false },
-      { id: 'tl_23', calWk: '18', weekLabel: 'Week 3', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_24', calWk: '19', weekLabel: 'Week 2', milestone: 'Cert 4 Ends', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_25', calWk: '20', weekLabel: 'Week 1', milestone: '', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_26', calWk: '21', weekLabel: 'Week 0', milestone: 'Lena Arrives', note: '', payday: false, targetWt: '', active: false },
-      { id: 'tl_27', calWk: '22', weekLabel: '', milestone: '', note: '', payday: true, targetWt: '', active: false },
-    ];
+    const DAYS = buildWeekDays();
 
     function getTodayDayKey() {
-      const jsDay = new Date().getDay();
       const map = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-      return map[jsDay] || 'SAT';
+      return map[new Date().getDay()] || 'SUN';
     }
 
-    function calculateBankwestInterest(balance) {
-      const safeBal = Math.max(0, Number(balance) || 0);
-      const daily = (safeBal * BANKWEST_RATE) / 365;
-      const weekly = daily * 7;
-      return {
-        daily: Math.round(daily * 100) / 100,
-        weekly: Math.round(weekly * 100) / 100,
-      };
+    function getLocalDateStamp(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
-    function getDefaultState() {
-      return {
-        habits: DEFAULT_HABITS.map((h) => ({ ...h })),
-        checks: {
-          MON: {},
-          TUE: {},
-          WED: {},
-          THU: {},
-          FRI: { study_5h: true },
-          SAT: {},
-          SUN: {},
-        },
-        todos: {
-          MON: [],
-          TUE: [],
-          WED: [],
-          THU: [],
-          FRI: [],
-          SAT: [],
-          SUN: [],
-        },
-        masterTodos: [],
-        lastRolloverDate: getLocalDateStamp(),
-        sleep: {
-          MON: { wakeTime: '', bedTime: '' },
-          TUE: { wakeTime: '', bedTime: '' },
-          WED: { wakeTime: '', bedTime: '' },
-          THU: { wakeTime: '', bedTime: '' },
-          FRI: { wakeTime: '', bedTime: '' },
-          SAT: { wakeTime: '', bedTime: '' },
-          SUN: { wakeTime: '', bedTime: '' },
-        },
-        finance: {
-          bankwestBalance: 171222.23,
-          weeklySpendBudget: 200,
-          transactions: {
-            MON: [],
-            TUE: [],
-            WED: [],
-            THU: [],
-            FRI: [],
-            SAT: [],
-            SUN: [],
-          },
-        },
-        body: {
-          forecastWeight: 93.0,
-          daily: {
-            MON: { actualWeight: null, screenshot: '', ocrText: '' },
-            TUE: { actualWeight: null, screenshot: '', ocrText: '' },
-            WED: { actualWeight: null, screenshot: '', ocrText: '' },
-            THU: { actualWeight: null, screenshot: '', ocrText: '' },
-            FRI: { actualWeight: null, screenshot: '', ocrText: '' },
-            SAT: { actualWeight: null, screenshot: '', ocrText: '' },
-            SUN: { actualWeight: null, screenshot: '', ocrText: '' },
-          },
-        },
-        timeline: DEFAULT_TIMELINE.map((r) => ({ ...r })),
-      };
-    }
-
-    let appState = (function loadState() {
-      const def = getDefaultState();
-      try {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        let migratedFromLegacy = false;
-        if (!raw) {
-          for (const legacyKey of LEGACY_STORAGE_KEYS) {
-            raw = localStorage.getItem(legacyKey);
-            if (raw) {
-              migratedFromLegacy = true;
-              break;
-            }
-          }
-        }
-        if (!raw) return def;
-        return normalizeLoadedState(JSON.parse(raw), migratedFromLegacy);
-      } catch (e) {
-        return def;
-      }
-    })();
-
+    // Global UI & Sync State
+    let appState = null;
     let selectedDay = getTodayDayKey();
-    let currentTxType = 'spend';
     let isEditingHabits = false;
     let isEditingTodos = false;
     let isEditingTimeline = false;
+    let newHabitDaysSelection = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     let newTodoPriority = false;
     let newMasterTodoPriority = false;
-    let newHabitSelectedDays = DAYS.map((d) => d.key);
+    let activeTxType = 'spend';
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        showToast('Storage full — remove older screenshots to save');
+    // Grocery Modal Handlers
+    function openGroceryModal() {
+      const modal = document.getElementById('groceryModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        renderGroceries();
       }
-      queueCloudSync();
     }
 
+    function closeGroceryModal() {
+      const modal = document.getElementById('groceryModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function addGroceryItem() {
+      const input = document.getElementById('newGroceryInput');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      if (!Array.isArray(appState.groceries)) appState.groceries = [];
+      appState.groceries.push({
+        id: 'g_' + Date.now(),
+        text,
+        done: false,
+      });
+      input.value = '';
+      saveState();
+      renderGroceries();
+    }
+
+    function toggleGroceryItem(id) {
+      if (!Array.isArray(appState.groceries)) appState.groceries = [];
+      const item = appState.groceries.find((g) => String(g.id) === String(id));
+      if (!item) return;
+      item.done = !item.done;
+      saveState();
+      renderGroceries();
+    }
+
+    function deleteGroceryItem(id) {
+      if (!Array.isArray(appState.groceries)) appState.groceries = [];
+      appState.groceries = appState.groceries.filter((g) => String(g.id) !== String(id));
+      saveState();
+      renderGroceries();
+    }
+
+    function clearCheckedGroceries() {
+      if (!Array.isArray(appState.groceries)) appState.groceries = [];
+      appState.groceries = appState.groceries.filter((g) => !g.done);
+      saveState();
+      renderGroceries();
+    }
+
+    function renderGroceries() {
+      const listEl = document.getElementById('groceryList');
+      if (!listEl) return;
+      if (!Array.isArray(appState.groceries)) appState.groceries = [];
+      listEl.innerHTML = '';
+
+      if (appState.groceries.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-[#6b7280] text-center py-4">Your grocery checklist is empty.</p>';
+        return;
+      }
+
+      appState.groceries.forEach((item) => {
+        const safeId = escapeHtml(String(item.id));
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all cursor-pointer select-none ${
+          item.done
+            ? 'bg-[#10b981]/12 border-[#10b981]/45 text-[#9ca3af]'
+            : 'bg-[#0f1115] border-[#2a2f3d] text-[#f3f4f6]'
+        }`;
+        row.onclick = () => toggleGroceryItem(item.id);
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+              item.done ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#181b22] border border-[#2a2f3d]'
+            }">
+              ${
+                item.done
+                  ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                  : ''
+              }
+            </span>
+            <span class="text-xs font-semibold truncate ${item.done ? 'line-through text-[#9ca3af]' : 'text-white'}">
+              ${escapeHtml(item.text)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick="event.stopPropagation(); deleteGroceryItem('${safeId}')"
+            class="w-6 h-6 rounded-lg bg-[#181b22] hover:bg-[#ef4444]/20 border border-[#2a2f3d] hover:border-[#ef4444]/40 text-[#9ca3af] hover:text-[#fca5a5] text-xs font-bold flex items-center justify-center transition-colors shrink-0"
+          >
+            ×
+          </button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    let supabaseClient = null;
+    let syncPushTimer = null;
+    let syncPollInterval = null;
+    let realtimeChannel = null;
+    let isApplyingRemoteUpdate = false;
+    let hasCompletedInitialPull = false;
+    let hasLocalDirtyChanges = false;
+    let lastSyncedTimestamp = '';
+    let lastSnapshotSavedAt = 0;
+    let lastSnapshotFingerprint = '';
+
     function escapeHtml(str) {
-      return String(str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1275,12 +1204,910 @@
         .replace(/'/g, '&#39;');
     }
 
+    function getDefaultState() {
+      const checks = {};
+      const sleep = {};
+      const water = {};
+      const todos = {};
+      const transactions = {};
+      const dailyBody = {};
+      DAYS.forEach((d) => {
+        checks[d.key] = {};
+        sleep[d.key] = { wakeTime: '', bedTime: '' };
+        water[d.key] = 0;
+        todos[d.key] = [];
+        transactions[d.key] = [];
+        dailyBody[d.key] = { actualWeight: null, screenshot: '', ocrText: '' };
+      });
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        _localUpdatedAt: 0,
+        habits: DEFAULT_HABITS.map((h) => ({ ...h })),
+        habitStreaksEnabled: true,
+        deletedHabits: [],
+        checks,
+        sleep,
+        water,
+        todos,
+        masterTodos: [],
+        deletedTodos: [],
+        groceries: [],
+        lastRolloverDate: getLocalDateStamp(0),
+        finance: {
+          bankwestBalance: 0,
+          creditCardUsed: 0,
+          weeklyBudget: DEFAULT_WEEKLY_BUDGET,
+          transactions,
+        },
+        deletedTxs: [],
+        body: {
+          forecastWeight: BASELINE_WEIGHT,
+          daily: dailyBody,
+        },
+        timeline: DEFAULT_TIMELINE.map((r) => ({ ...r })),
+        deletedTimeline: [],
+      };
+    }
+
+    function normalizeLoadedState(raw, preserveEmptyArrays = false) {
+      const def = getDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+      const parsed = raw;
+
+      const savedHabits = Array.isArray(parsed.habits)
+        ? parsed.habits.map((h) => ({
+            id: String(h.id || 'h_' + Math.random().toString(36).slice(2, 8)),
+            label: String(h.label || ''),
+            priority: Boolean(h.priority),
+            optional: Boolean(h.optional),
+            badge: h.badge ? String(h.badge) : '',
+            type: h.type === 'time' ? 'time' : 'check',
+            field: h.field === 'bedTime' ? 'bedTime' : h.field === 'wakeTime' ? 'wakeTime' : '',
+            days: Array.isArray(h.days) && h.days.length > 0 ? [...h.days] : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+          }))
+        : def.habits;
+
+      const checks = {};
+      const sleep = {};
+      const water = {};
+      const todos = {};
+      const transactions = {};
+      const dailyBody = {};
+
+      DAYS.forEach((d) => {
+        const k = d.key;
+        checks[k] = parsed.checks && typeof parsed.checks[k] === 'object' && parsed.checks[k] !== null ? { ...parsed.checks[k] } : {};
+        sleep[k] = {
+          wakeTime: parsed.sleep?.[k]?.wakeTime ? String(parsed.sleep[k].wakeTime) : '',
+          bedTime: parsed.sleep?.[k]?.bedTime ? String(parsed.sleep[k].bedTime) : '',
+        };
+        const rawW = Number(parsed.water?.[k]);
+        water[k] = !isNaN(rawW) && rawW > 0 ? Math.min(3.6, Math.round(rawW * 10) / 10) : 0;
+        todos[k] = Array.isArray(parsed.todos?.[k])
+          ? parsed.todos[k].map((t) => ({
+              id: String(t.id || 't_' + Math.random().toString(36).slice(2, 8)),
+              text: String(t.text || ''),
+              done: Boolean(t.done),
+              priority: Boolean(t.priority),
+              rolledOver: Boolean(t.rolledOver),
+            }))
+          : [];
+        transactions[k] = Array.isArray(parsed.finance?.transactions?.[k])
+          ? parsed.finance.transactions[k].map((tx) => ({
+              id: String(tx.id || 'tx_' + Math.random().toString(36).slice(2, 8)),
+              type: tx.type === 'income' ? 'income' : 'spend',
+              note: String(tx.note || ''),
+              amount: Number(tx.amount) || 0,
+            }))
+          : [];
+        const rawB = parsed.body?.daily?.[k] || {};
+        dailyBody[k] = {
+          actualWeight:
+            rawB.actualWeight !== null && rawB.actualWeight !== undefined && rawB.actualWeight !== '' && !isNaN(Number(rawB.actualWeight))
+              ? Number(rawB.actualWeight)
+              : null,
+          screenshot: rawB.screenshot ? String(rawB.screenshot) : '',
+          ocrText: rawB.ocrText ? String(rawB.ocrText) : '',
+        };
+      });
+
+      const masterTodos = Array.isArray(parsed.masterTodos)
+        ? parsed.masterTodos.map((m) => ({
+            id: String(m.id || 'm_' + Math.random().toString(36).slice(2, 8)),
+            text: String(m.text || ''),
+            priority: Boolean(m.priority),
+          }))
+        : [];
+
+      const timeline = Array.isArray(parsed.timeline)
+        ? parsed.timeline.map((r) => ({
+            id: String(r.id || 'tl_' + Math.random().toString(36).slice(2, 8)),
+            calWk: String(r.calWk ?? ''),
+            weekLabel: String(r.weekLabel ?? ''),
+            milestone: String(r.milestone ?? ''),
+            note: String(r.note ?? ''),
+            payday: Boolean(r.payday),
+            targetWt: String(r.targetWt ?? ''),
+            active: Boolean(r.active),
+          }))
+        : def.timeline;
+
+      const groceries = Array.isArray(parsed.groceries)
+        ? parsed.groceries.map((g) => ({
+            id: String(g.id || 'g_' + Math.random().toString(36).slice(2, 8)),
+            text: String(g.text || ''),
+            done: Boolean(g.done),
+          }))
+        : [];
+
+      const rawBudget = Number(parsed.finance?.weeklyBudget);
+      const validBudget = !isNaN(rawBudget) && rawBudget > 0 ? rawBudget : DEFAULT_WEEKLY_BUDGET;
+
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        _localUpdatedAt: Number(parsed._localUpdatedAt) || 0,
+        habits: savedHabits,
+        habitStreaksEnabled:
+          parsed.habitStreaksEnabled !== undefined ? Boolean(parsed.habitStreaksEnabled) : true,
+        deletedHabits: Array.isArray(parsed.deletedHabits) ? parsed.deletedHabits.map(String) : [],
+        checks,
+        sleep,
+        water,
+        todos,
+        masterTodos,
+        deletedTodos: Array.isArray(parsed.deletedTodos) ? parsed.deletedTodos.map(String) : [],
+        groceries,
+        lastRolloverDate: parsed.lastRolloverDate ? String(parsed.lastRolloverDate) : getLocalDateStamp(0),
+        finance: {
+          bankwestBalance: Number(parsed.finance?.bankwestBalance) || 0,
+          creditCardUsed: Math.max(0, Number(parsed.finance?.creditCardUsed) || 0),
+          weeklyBudget: validBudget,
+          transactions,
+        },
+        deletedTxs: Array.isArray(parsed.deletedTxs) ? parsed.deletedTxs.map(String) : [],
+        body: {
+          forecastWeight:
+            parsed.body?.forecastWeight !== undefined && !isNaN(Number(parsed.body.forecastWeight))
+              ? Number(parsed.body.forecastWeight)
+              : BASELINE_WEIGHT,
+          daily: dailyBody,
+        },
+        timeline,
+        deletedTimeline: Array.isArray(parsed.deletedTimeline) ? parsed.deletedTimeline.map(String) : [],
+      };
+    }
+
+    function computeStateRichnessScore(st) {
+      if (!st) return 0;
+      let score = 0;
+      score += (st.habits?.length || 0) * 5;
+      score += (st.masterTodos?.length || 0) * 4;
+      score += (st.timeline?.length || 0) * 3;
+      DAYS.forEach((d) => {
+        const k = d.key;
+        score += Object.values(st.checks?.[k] || {}).filter(Boolean).length * 2;
+        score += (st.todos?.[k]?.length || 0) * 3;
+        score += (st.finance?.transactions?.[k]?.length || 0) * 3;
+        if (st.sleep?.[k]?.wakeTime) score += 2;
+        if (st.sleep?.[k]?.bedTime) score += 2;
+        if ((Number(st.water?.[k]) || 0) > 0) score += 2;
+        if (st.body?.daily?.[k]?.actualWeight !== null) score += 3;
+        if (st.body?.daily?.[k]?.screenshot) score += 4;
+      });
+      if ((st.finance?.bankwestBalance || 0) > 0) score += 5;
+      return score;
+    }
+
+    function computeStateFingerprint(st) {
+      const clone = { ...st, _localUpdatedAt: 0 };
+      return JSON.stringify(clone);
+    }
+
+    function saveSnapshotIfNeeded(st) {
+      try {
+        const fp = computeStateFingerprint(st);
+        if (fp === lastSnapshotFingerprint) return;
+        const now = Date.now();
+        const score = computeStateRichnessScore(st);
+        if (score === 0) return;
+
+        // 1. Protected Peak Backup Slot
+        try {
+          const peakRaw = localStorage.getItem(PEAK_SNAPSHOT_KEY);
+          const peakObj = peakRaw ? JSON.parse(peakRaw) : null;
+          if (!peakObj || score >= (peakObj.score || 0)) {
+            localStorage.setItem(
+              PEAK_SNAPSHOT_KEY,
+              JSON.stringify({ savedAt: now, score, fingerprint: fp, state: st })
+            );
+          }
+        } catch (e) {}
+
+        // 2. Earlier-Today Anchor Slot (updates at most once every 60 minutes)
+        try {
+          const anchorRaw = localStorage.getItem(ANCHOR_SNAPSHOT_KEY);
+          const anchorObj = anchorRaw ? JSON.parse(anchorRaw) : null;
+          if (!anchorObj || now - (anchorObj.savedAt || 0) >= 60 * 60 * 1000) {
+            localStorage.setItem(
+              ANCHOR_SNAPSHOT_KEY,
+              JSON.stringify({ savedAt: now, score, fingerprint: fp, state: st })
+            );
+          }
+        } catch (e) {}
+
+        // 3. Rolling 5 snapshots (throttled to 1 per 45s)
+        if (now - lastSnapshotSavedAt >= 45 * 1000) {
+          const rawSnaps = localStorage.getItem(SNAPSHOTS_KEY);
+          const snaps = rawSnaps ? JSON.parse(rawSnaps) : [];
+          snaps.unshift({ savedAt: now, score, fingerprint: fp, state: st });
+          localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(snaps.slice(0, 5)));
+          lastSnapshotSavedAt = now;
+        }
+        lastSnapshotFingerprint = fp;
+      } catch (e) {}
+    }
+
+    function loadState() {
+      const def = getDefaultState();
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const prevKeyRaw = localStorage.getItem('command_centre_weekly_v6');
+          if (prevKeyRaw) {
+            raw = prevKeyRaw;
+            localStorage.setItem(STORAGE_KEY, prevKeyRaw);
+          }
+        }
+        if (!raw) return def;
+        return normalizeLoadedState(JSON.parse(raw), false);
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function saveState(skipCloudPush = false) {
+      if (!appState) return;
+      appState.schemaVersion = SCHEMA_VERSION;
+      appState._localUpdatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      saveSnapshotIfNeeded(appState);
+
+      if (!isApplyingRemoteUpdate && !skipCloudPush) {
+        hasLocalDirtyChanges = true;
+        scheduleCloudPush();
+      }
+    }
+
+    // PIN Lock & Unlock Handlers
+    function submitPin() {
+      const input = document.getElementById('pinInput');
+      const err = document.getElementById('pinErrorMsg');
+      const remember = document.getElementById('rememberDeviceCheckbox')?.checked;
+      const val = (input?.value || '').trim();
+      if (val === APP_PIN) {
+        if (err) err.classList.add('hidden');
+        unlockApp(val, Boolean(remember));
+      } else {
+        if (err) err.classList.remove('hidden');
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+      }
+    }
+
+    function unlockApp(pin, remember) {
+      if (pin !== APP_PIN) return;
+      if (remember) {
+        try {
+          localStorage.setItem(PIN_STORAGE_KEY, APP_PIN);
+        } catch (e) {}
+      }
+      const overlay = document.getElementById('pinLockOverlay');
+      const shell = document.getElementById('appShell');
+      if (overlay) overlay.classList.add('hidden');
+      if (shell) shell.classList.remove('hidden');
+
+      if (!appState) {
+        appState = loadState();
+      }
+      rolloverUnfinishedTodos();
+      renderAll();
+
+      if (!supabaseClient) {
+        initSupabaseClient();
+      }
+      if (supabaseClient) {
+        pullFromCloud(true);
+        subscribeRealtimeSync();
+        if (!syncPollInterval) {
+          syncPollInterval = setInterval(() => {
+            if (document.visibilityState === 'visible' && !hasLocalDirtyChanges) {
+              pullFromCloud(true);
+            }
+          }, 15000);
+        }
+      }
+    }
+
+    function lockApp() {
+      try {
+        localStorage.removeItem(PIN_STORAGE_KEY);
+      } catch (e) {}
+      const overlay = document.getElementById('pinLockOverlay');
+      const shell = document.getElementById('appShell');
+      const input = document.getElementById('pinInput');
+      if (shell) shell.classList.add('hidden');
+      if (overlay) overlay.classList.remove('hidden');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    // Supabase Live Two-Way Sync & Non-Destructive Merge
+    function setSyncBadge(state, label) {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (!badge || !dot || !text) return;
+      text.textContent = label;
+      if (state === 'ok') {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35 hover:border-[#10b981] transition-colors';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981]';
+      } else if (state === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35 hover:border-[#3b82f6] transition-colors';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#3b82f6] animate-ping';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#fcd34d] border border-[#f59e0b]/35 hover:border-[#f59e0b] transition-colors';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#f59e0b]';
+      }
+    }
+
+    function initSupabaseClient() {
+      if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY) {
+        setSyncBadge('offline', 'Local Only');
+        return null;
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return supabaseClient;
+    }
+
+    function isStateSubstantiallyEmpty(st) {
+      if (!st) return true;
+      const hasHabits = Array.isArray(st.habits) && st.habits.length > 0;
+      const hasAnyChecks = Object.values(st.checks || {}).some(
+        (dayObj) => dayObj && Object.values(dayObj).some(Boolean)
+      );
+      const hasAnyTodos = Object.values(st.todos || {}).some(
+        (arr) => Array.isArray(arr) && arr.length > 0
+      );
+      const hasMaster = Array.isArray(st.masterTodos) && st.masterTodos.length > 0;
+      const hasSleep = Object.values(st.sleep || {}).some(
+        (s) => s && (s.wakeTime || s.bedTime)
+      );
+      const hasWater = Object.values(st.water || {}).some(
+        (w) => Number(w) > 0
+      );
+      const hasTx = Object.values(st.finance?.transactions || {}).some(
+        (arr) => Array.isArray(arr) && arr.length > 0
+      );
+      const hasBody = Object.values(st.body?.daily || {}).some(
+        (b) => b && (b.actualWeight !== null || b.screenshot || b.ocrText)
+      );
+      const hasTimeline = Array.isArray(st.timeline) && st.timeline.length > 0;
+      return !(hasHabits || hasAnyChecks || hasAnyTodos || hasMaster || hasSleep || hasWater || hasTx || hasBody || hasTimeline);
+    }
+
+    function mergeCommandCentreStates(localRaw, remoteRaw) {
+      const local = normalizeLoadedState(localRaw, false);
+      const remote = normalizeLoadedState(remoteRaw, false);
+      const localTs = Number(local._localUpdatedAt) || 0;
+      const remoteTs = Number(remote._localUpdatedAt) || 0;
+      const newer = remoteTs >= localTs ? remote : local;
+      const older = remoteTs >= localTs ? local : remote;
+
+      const merged = normalizeLoadedState(newer, false);
+      merged.schemaVersion = SCHEMA_VERSION;
+      merged._localUpdatedAt = Math.max(localTs, remoteTs);
+
+      // 1. Merge habits by ID (respect deletedHabits tombstones)
+      const deletedHabitIds = new Set([
+        ...(Array.isArray(older.deletedHabits) ? older.deletedHabits : []),
+        ...(Array.isArray(newer.deletedHabits) ? newer.deletedHabits : []),
+      ]);
+      merged.deletedHabits = Array.from(deletedHabitIds).slice(-150);
+
+      const habitMap = new Map();
+      (older.habits || []).forEach((h) => {
+        if (!deletedHabitIds.has(String(h.id))) habitMap.set(String(h.id), { ...h });
+      });
+      (newer.habits || []).forEach((h) => {
+        if (!deletedHabitIds.has(String(h.id))) habitMap.set(String(h.id), { ...h });
+      });
+      merged.habits = Array.from(habitMap.values());
+      merged.habitStreaksEnabled =
+        newer.habitStreaksEnabled !== undefined ? Boolean(newer.habitStreaksEnabled) : true;
+
+      // 2. Merge daily to-dos & master to-dos by ID with tombstones
+      const deletedTodoIds = new Set([
+        ...(Array.isArray(older.deletedTodos) ? older.deletedTodos : []),
+        ...(Array.isArray(newer.deletedTodos) ? newer.deletedTodos : []),
+      ]);
+      merged.deletedTodos = Array.from(deletedTodoIds).slice(-250);
+
+      DAYS.forEach((d) => {
+        const k = d.key;
+        const todoMap = new Map();
+        (older.todos?.[k] || []).forEach((t) => {
+          if (!deletedTodoIds.has(String(t.id))) todoMap.set(String(t.id), { ...t });
+        });
+        (newer.todos?.[k] || []).forEach((t) => {
+          if (!deletedTodoIds.has(String(t.id))) todoMap.set(String(t.id), { ...t });
+        });
+        merged.todos[k] = Array.from(todoMap.values());
+      });
+
+      const masterMap = new Map();
+      (older.masterTodos || []).forEach((m) => {
+        if (!deletedTodoIds.has(String(m.id))) masterMap.set(String(m.id), { ...m });
+      });
+      (newer.masterTodos || []).forEach((m) => {
+        if (!deletedTodoIds.has(String(m.id))) masterMap.set(String(m.id), { ...m });
+      });
+      merged.masterTodos = Array.from(masterMap.values());
+
+      // 3. Merge transactions by ID with tombstones
+      const deletedTxIds = new Set([
+        ...(Array.isArray(older.deletedTxs) ? older.deletedTxs : []),
+        ...(Array.isArray(newer.deletedTxs) ? newer.deletedTxs : []),
+      ]);
+      merged.deletedTxs = Array.from(deletedTxIds).slice(-250);
+      merged.finance.bankwestBalance = Number(newer.finance?.bankwestBalance) || 0;
+      merged.finance.creditCardUsed = Math.max(0, Number(newer.finance?.creditCardUsed) || 0);
+      const newerBudget = Number(newer.finance?.weeklyBudget);
+      const olderBudget = Number(older.finance?.weeklyBudget);
+      merged.finance.weeklyBudget =
+        !isNaN(newerBudget) && newerBudget > 0
+          ? newerBudget
+          : !isNaN(olderBudget) && olderBudget > 0
+          ? olderBudget
+          : DEFAULT_WEEKLY_BUDGET;
+
+      DAYS.forEach((d) => {
+        const k = d.key;
+        const txMap = new Map();
+        (older.finance?.transactions?.[k] || []).forEach((tx) => {
+          if (!deletedTxIds.has(String(tx.id))) txMap.set(String(tx.id), { ...tx });
+        });
+        (newer.finance?.transactions?.[k] || []).forEach((tx) => {
+          if (!deletedTxIds.has(String(tx.id))) txMap.set(String(tx.id), { ...tx });
+        });
+        merged.finance.transactions[k] = Array.from(txMap.values());
+      });
+
+      // 4. Merge timeline rows by ID with tombstones
+      const deletedTlIds = new Set([
+        ...(Array.isArray(older.deletedTimeline) ? older.deletedTimeline : []),
+        ...(Array.isArray(newer.deletedTimeline) ? newer.deletedTimeline : []),
+      ]);
+      merged.deletedTimeline = Array.from(deletedTlIds).slice(-150);
+
+      const tlMap = new Map();
+      (older.timeline || []).forEach((r) => {
+        if (!deletedTlIds.has(String(r.id))) tlMap.set(String(r.id), { ...r });
+      });
+      (newer.timeline || []).forEach((r) => {
+        if (!deletedTlIds.has(String(r.id))) tlMap.set(String(r.id), { ...r });
+      });
+      merged.timeline = Array.from(tlMap.values());
+
+      // 5. Merge daily checks, sleep, water, and body entries (keep non-empty values when newer is blank)
+      DAYS.forEach((d) => {
+        const k = d.key;
+        merged.checks[k] = { ...(older.checks?.[k] || {}), ...(newer.checks?.[k] || {}) };
+        merged.sleep[k] = {
+          wakeTime: newer.sleep?.[k]?.wakeTime || older.sleep?.[k]?.wakeTime || '',
+          bedTime: newer.sleep?.[k]?.bedTime || older.sleep?.[k]?.bedTime || '',
+        };
+        const nWater = Number(newer.water?.[k]) || 0;
+        const oWater = Number(older.water?.[k]) || 0;
+        merged.water[k] = nWater > 0 ? nWater : oWater;
+        const nBody = newer.body?.daily?.[k] || {};
+        const oBody = older.body?.daily?.[k] || {};
+        merged.body.daily[k] = {
+          actualWeight:
+            nBody.actualWeight !== null && nBody.actualWeight !== undefined
+              ? nBody.actualWeight
+              : oBody.actualWeight ?? null,
+          screenshot: nBody.screenshot || oBody.screenshot || '',
+          ocrText: nBody.ocrText || oBody.ocrText || '',
+        };
+      });
+
+      return merged;
+    }
+
+    function scheduleCloudPush() {
+      if (!supabaseClient) return;
+      clearTimeout(syncPushTimer);
+      setSyncBadge('syncing', 'Syncing...');
+      syncPushTimer = setTimeout(() => {
+        pushToCloud();
+      }, 900);
+    }
+
+    async function pushToCloud() {
+      if (!supabaseClient || !appState) return;
+      try {
+        setSyncBadge('syncing', 'Syncing...');
+        const payload = {
+          id: SYNC_ROW_ID,
+          data: appState,
+          updated_at: new Date().toISOString(),
+        };
+        const { error } = await supabaseClient.from('app_sync').upsert(payload, { onConflict: 'id' });
+        if (error) {
+          setSyncBadge('offline', 'Sync Retry');
+          return;
+        }
+        hasLocalDirtyChanges = false;
+        lastSyncedTimestamp = payload.updated_at;
+        setSyncBadge('ok', 'Live Sync');
+      } catch (e) {
+        setSyncBadge('offline', 'Offline');
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      if (!supabaseClient) return;
+      try {
+        if (!silent) setSyncBadge('syncing', 'Syncing...');
+        const { data, error } = await supabaseClient
+          .from('app_sync')
+          .select('data, updated_at')
+          .eq('id', SYNC_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          setSyncBadge('offline', 'Offline');
+          if (!silent) showToast('Could not reach cloud sync');
+          return;
+        }
+
+        if (data && data.data) {
+          const remoteState = normalizeLoadedState(data.data, false);
+          isApplyingRemoteUpdate = true;
+          try {
+            if (!hasCompletedInitialPull && isStateSubstantiallyEmpty(appState) && !isStateSubstantiallyEmpty(remoteState)) {
+              appState = remoteState;
+            } else {
+              appState = mergeCommandCentreStates(appState, remoteState);
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            saveSnapshotIfNeeded(appState);
+            renderAll();
+          } finally {
+            isApplyingRemoteUpdate = false;
+          }
+          lastSyncedTimestamp = data.updated_at || '';
+        } else if (!isStateSubstantiallyEmpty(appState)) {
+          await pushToCloud();
+        }
+
+        hasCompletedInitialPull = true;
+        setSyncBadge('ok', 'Live Sync');
+        if (!silent) showToast('Synced with cloud');
+      } catch (e) {
+        setSyncBadge('offline', 'Offline');
+      }
+    }
+
+    function subscribeRealtimeSync() {
+      if (!supabaseClient || realtimeChannel) return;
+      // Skip WebSocket realtime inside sandboxed blob/usercontent previews; polling handles sync cleanly there
+      if (location.protocol === 'blob:' || location.hostname.endsWith('usercontent.goog')) {
+        return;
+      }
+      try {
+        realtimeChannel = supabaseClient
+          .channel('command_centre_live')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'app_sync', filter: `id=eq.${SYNC_ROW_ID}` },
+            (payload) => {
+              if (!payload?.new?.data || hasLocalDirtyChanges) return;
+              if (payload.new.updated_at && payload.new.updated_at === lastSyncedTimestamp) return;
+              isApplyingRemoteUpdate = true;
+              try {
+                appState = mergeCommandCentreStates(appState, payload.new.data);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                renderAll();
+              } finally {
+                isApplyingRemoteUpdate = false;
+              }
+              setSyncBadge('ok', 'Live Sync');
+            }
+          )
+          .subscribe();
+      } catch (e) {}
+    }
+
+    // Data Vault & JSON Backup / Restore with Tombstone Reconciliation
+    function reconcileRestoredTombstones(restored) {
+      const liveHabitIds = new Set((restored.habits || []).map((h) => String(h.id)));
+      const liveTodoIds = new Set((restored.masterTodos || []).map((m) => String(m.id)));
+      DAYS.forEach((d) => {
+        (restored.todos?.[d.key] || []).forEach((t) => liveTodoIds.add(String(t.id)));
+      });
+      const liveTxIds = new Set();
+      DAYS.forEach((d) => {
+        (restored.finance?.transactions?.[d.key] || []).forEach((tx) => liveTxIds.add(String(tx.id)));
+      });
+      const liveTlIds = new Set((restored.timeline || []).map((r) => String(r.id)));
+
+      restored.deletedHabits = (restored.deletedHabits || []).filter((id) => !liveHabitIds.has(String(id)));
+      restored.deletedTodos = (restored.deletedTodos || []).filter((id) => !liveTodoIds.has(String(id)));
+      restored.deletedTxs = (restored.deletedTxs || []).filter((id) => !liveTxIds.has(String(id)));
+      restored.deletedTimeline = (restored.deletedTimeline || []).filter((id) => !liveTlIds.has(String(id)));
+      return restored;
+    }
+
+    function applyRestoredState(rawObj) {
+      const normalized = normalizeLoadedState(rawObj, false);
+      appState = reconcileRestoredTombstones(normalized);
+      saveState();
+      renderAll();
+      pushToCloud();
+      closeRecoveryModal();
+      showToast('Backup restored & synced');
+    }
+
+    function openRecoveryModal() {
+      const modal = document.getElementById('recoveryModal');
+      const container = document.getElementById('snapshotListContainer');
+      if (!modal || !container) return;
+
+      const entries = [];
+      try {
+        const peakRaw = localStorage.getItem(PEAK_SNAPSHOT_KEY);
+        if (peakRaw) {
+          const p = JSON.parse(peakRaw);
+          if (p && p.state) entries.push({ slot: 'peak', index: 0, label: '★ Peak Backup', ...p });
+        }
+      } catch (e) {}
+
+      try {
+        const anchorRaw = localStorage.getItem(ANCHOR_SNAPSHOT_KEY);
+        if (anchorRaw) {
+          const a = JSON.parse(anchorRaw);
+          if (a && a.state) entries.push({ slot: 'anchor', index: 0, label: '⏱ Earlier Anchor', ...a });
+        }
+      } catch (e) {}
+
+      try {
+        const snapsRaw = localStorage.getItem(SNAPSHOTS_KEY);
+        const snaps = snapsRaw ? JSON.parse(snapsRaw) : [];
+        snaps.forEach((s, idx) => {
+          if (s && s.state) entries.push({ slot: 'rolling', index: idx, label: `Snapshot #${idx + 1}`, ...s });
+        });
+      } catch (e) {}
+
+      container.innerHTML = '';
+      if (entries.length === 0) {
+        container.innerHTML =
+          '<p class="text-xs text-[#6b7280] text-center py-4">No local snapshots saved yet. Snapshots are created automatically as you log data.</p>';
+      } else {
+        entries.forEach((entry) => {
+          const dt = entry.savedAt ? new Date(entry.savedAt).toLocaleString() : 'Unknown time';
+          const hCount = entry.state.habits?.length || 0;
+          const mCount = entry.state.masterTodos?.length || 0;
+          const card = document.createElement('div');
+          card.className = 'flex items-center justify-between gap-2 bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-3';
+          card.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-white">${escapeHtml(entry.label)}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#181b22] text-[#10b981] border border-[#2a2f3d]">
+                  ${hCount} habits • ${mCount} master
+                </span>
+              </div>
+              <p class="text-[10px] text-[#9ca3af] mt-0.5">${escapeHtml(dt)}</p>
+            </div>
+            <button
+              type="button"
+              onclick="restoreSnapshotById('${escapeHtml(entry.slot)}', ${entry.index})"
+              class="bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#93c5fd] text-xs font-bold px-2.5 py-1.5 rounded-lg shrink-0 transition-all"
+            >
+              Restore
+            </button>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeRecoveryModal() {
+      const modal = document.getElementById('recoveryModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function restoreSnapshotById(slot, index) {
+      try {
+        let target = null;
+        if (slot === 'peak') {
+          const p = JSON.parse(localStorage.getItem(PEAK_SNAPSHOT_KEY) || 'null');
+          target = p?.state;
+        } else if (slot === 'anchor') {
+          const a = JSON.parse(localStorage.getItem(ANCHOR_SNAPSHOT_KEY) || 'null');
+          target = a?.state;
+        } else {
+          const snaps = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]');
+          target = snaps[index]?.state;
+        }
+        if (target) {
+          applyRestoredState(target);
+        } else {
+          showToast('Snapshot not found');
+        }
+      } catch (e) {
+        showToast('Could not restore snapshot');
+      }
+    }
+
+    function downloadBackupJson() {
+      if (!appState) return;
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `command-centre-backup-${getLocalDateStamp(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || '{}'));
+          applyRestoredState(parsed);
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // Midnight Rollover for Unfinished Daily To-Do's
+    function rolloverUnfinishedTodos() {
+      if (!appState) return;
+      const todayStamp = getLocalDateStamp(0);
+      if (appState.lastRolloverDate === todayStamp) return;
+
+      const todayKey = getTodayDayKey();
+      const todayIdx = DAYS.findIndex((d) => d.key === todayKey);
+      let rolledCount = 0;
+
+      for (let i = 0; i < todayIdx; i++) {
+        const pastKey = DAYS[i].key;
+        const pastList = appState.todos[pastKey] || [];
+        const unfinished = pastList.filter((t) => !t.done);
+        if (unfinished.length > 0) {
+          appState.todos[pastKey] = pastList.filter((t) => t.done);
+          unfinished.forEach((t) => {
+            appState.todos[todayKey].push({
+              ...t,
+              rolledOver: true,
+            });
+            rolledCount++;
+          });
+        }
+      }
+
+      appState.lastRolloverDate = todayStamp;
+      if (rolledCount > 0) {
+        saveState();
+      }
+    }
+
+    function scheduleMidnightRollover() {
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+      const ms = Math.max(5000, nextMidnight.getTime() - now.getTime());
+      setTimeout(() => {
+        rolloverUnfinishedTodos();
+        renderAll();
+        scheduleMidnightRollover();
+      }, ms);
+    }
+
+    // Day Tabs & Completion Stats
     function selectDay(dayKey) {
       selectedDay = dayKey;
       renderAll();
     }
 
-    // Edit, Add & Delete Daily Habits Actions
+    function getHabitsForDay(dayKey) {
+      return (appState.habits || []).filter((h) => !h.days || h.days.includes(dayKey));
+    }
+
+    function getDayCompletionStats(dayKey) {
+      const habitsForDay = getHabitsForDay(dayKey);
+      const dayChecks = appState.checks[dayKey] || {};
+      const daySleep = appState.sleep[dayKey] || {};
+
+      let totalRequired = 0;
+      let completedCount = 0;
+      let totalPriority = 0;
+      let priorityRemaining = 0;
+
+      habitsForDay.forEach((h) => {
+        const isDone =
+          h.type === 'time'
+            ? Boolean(daySleep[h.field || 'wakeTime'])
+            : Boolean(dayChecks[h.id]);
+
+        if (!h.optional) {
+          totalRequired++;
+          if (isDone) completedCount++;
+        }
+        if (h.priority) {
+          totalPriority++;
+          if (!isDone) priorityRemaining++;
+        }
+      });
+
+      const pct = totalRequired > 0 ? Math.round((completedCount / totalRequired) * 100) : 0;
+      return { totalRequired, completedCount, totalPriority, priorityRemaining, pct };
+    }
+
+    function renderDayTabs() {
+      const nav = document.getElementById('dayTabs');
+      if (!nav) return;
+      const todayKey = getTodayDayKey();
+      nav.innerHTML = '';
+
+      DAYS.forEach((d) => {
+        const isSelected = d.key === selectedDay;
+        const isToday = d.key === todayKey;
+        const stats = getDayCompletionStats(d.key);
+        const allDone = stats.totalRequired > 0 && stats.completedCount === stats.totalRequired;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectDay(d.key);
+        btn.className = `flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-center transition-all ${
+          isSelected
+            ? 'bg-[#3b82f6] border-[#60a5fa] text-white shadow-sm'
+            : allDone
+            ? 'bg-[#10b981]/12 border-[#10b981]/40 text-[#10b981] hover:border-[#10b981]'
+            : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af] hover:text-white hover:border-[#3b4256]'
+        }`;
+
+        btn.innerHTML = `
+          <span class="text-[10px] font-extrabold tracking-wider leading-none">${d.short}</span>
+          <span class="text-[9px] font-semibold mt-1 leading-none ${
+            isSelected ? 'text-blue-100' : isToday ? 'text-[#10b981] font-extrabold' : 'text-[#6b7280]'
+          }">
+            ${isToday ? 'TODAY' : d.dateHint.split(' ')[1]}
+          </span>
+        `;
+        nav.appendChild(btn);
+      });
+    }
+
+    // Habits Actions & Accountability Streaks
     function toggleEditHabitsMode() {
       isEditingHabits = !isEditingHabits;
       const btn = document.getElementById('editHabitsBtn');
@@ -1300,49 +2127,124 @@
       renderHabits();
     }
 
-    function updateHabitLabel(habitId, newLabel) {
-      const trimmed = newLabel.trim();
-      if (!trimmed) return;
-      const habit = appState.habits.find((h) => h.id === habitId);
-      if (habit) {
-        habit.label = trimmed;
-        saveState();
+    function renderNewHabitDaysGrid() {
+      const grid = document.getElementById('newHabitDaysGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      DAYS.forEach((d) => {
+        const active = newHabitDaysSelection.includes(d.key);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => toggleNewHabitDayPill(d.key);
+        btn.textContent = d.short;
+        btn.className = `py-1 rounded-lg text-[10px] font-extrabold border transition-all ${
+          active
+            ? 'bg-[#3b82f6]/25 border-[#3b82f6] text-white'
+            : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
+        }`;
+        grid.appendChild(btn);
+      });
+    }
+
+    function toggleNewHabitDayPill(dayKey) {
+      if (newHabitDaysSelection.includes(dayKey)) {
+        if (newHabitDaysSelection.length > 1) {
+          newHabitDaysSelection = newHabitDaysSelection.filter((k) => k !== dayKey);
+        }
+      } else {
+        newHabitDaysSelection.push(dayKey);
       }
+      renderNewHabitDaysGrid();
+    }
+
+    function toggleAllNewHabitDays() {
+      if (newHabitDaysSelection.length === DAYS.length) {
+        newHabitDaysSelection = [selectedDay];
+      } else {
+        newHabitDaysSelection = DAYS.map((d) => d.key);
+      }
+      renderNewHabitDaysGrid();
+    }
+
+    function addNewHabit() {
+      const input = document.getElementById('newHabitLabelInput');
+      const label = (input?.value || '').trim();
+      if (!label) {
+        showToast('Enter a habit name first');
+        return;
+      }
+      const priority = Boolean(document.getElementById('newHabitPriority')?.checked);
+      const optional = Boolean(document.getElementById('newHabitOptional')?.checked);
+      appState.habits.push({
+        id: 'h_' + Date.now(),
+        label,
+        priority,
+        optional,
+        badge: optional ? 'Optional' : '',
+        type: 'check',
+        field: '',
+        days: [...newHabitDaysSelection],
+      });
+      input.value = '';
+      if (document.getElementById('newHabitPriority')) document.getElementById('newHabitPriority').checked = false;
+      if (document.getElementById('newHabitOptional')) document.getElementById('newHabitOptional').checked = false;
+      saveState();
+      renderAll();
+      showToast('Habit added');
+    }
+
+    function toggleHabit(habitId) {
+      if (!appState.checks[selectedDay]) appState.checks[selectedDay] = {};
+      appState.checks[selectedDay][habitId] = !appState.checks[selectedDay][habitId];
+      saveState();
+      renderDayTabs();
+      renderHabits();
+    }
+
+    function toggleHabitPriority(habitId, event) {
+      if (event) event.stopPropagation();
+      const habit = appState.habits.find((h) => String(h.id) === String(habitId));
+      if (!habit) return;
+      habit.priority = !habit.priority;
+      saveState();
+      renderHabits();
+    }
+
+    function toggleHabitOptional(habitId) {
+      const habit = appState.habits.find((h) => String(h.id) === String(habitId));
+      if (!habit) return;
+      habit.optional = !habit.optional;
+      habit.badge = habit.optional ? 'Optional' : '';
+      saveState();
+      renderAll();
     }
 
     function toggleHabitDay(habitId, dayKey) {
-      const habit = appState.habits.find((h) => h.id === habitId);
+      const habit = appState.habits.find((h) => String(h.id) === String(habitId));
       if (!habit) return;
-      const currentDays = Array.isArray(habit.days) ? [...habit.days] : DAYS.map((d) => d.key);
-      const idx = currentDays.indexOf(dayKey);
-      if (idx >= 0) {
-        if (currentDays.length === 1) {
-          showToast('At least one day must stay selected');
+      if (!Array.isArray(habit.days)) habit.days = DAYS.map((d) => d.key);
+      if (habit.days.includes(dayKey)) {
+        if (habit.days.length <= 1) {
+          showToast('Habit must stay active on at least 1 day');
           return;
         }
-        currentDays.splice(idx, 1);
+        habit.days = habit.days.filter((k) => k !== dayKey);
       } else {
-        currentDays.push(dayKey);
-      }
-      const ordered = DAYS.map((d) => d.key).filter((k) => currentDays.includes(k));
-      if (ordered.length === DAYS.length) {
-        delete habit.days;
-      } else {
-        habit.days = ordered;
+        habit.days.push(dayKey);
       }
       saveState();
       renderAll();
     }
 
-    function setHabitAllDays(habitId) {
-      const habit = appState.habits.find((h) => h.id === habitId);
-      if (!habit) return;
-      delete habit.days;
+    function updateHabitLabel(habitId, newVal) {
+      const habit = appState.habits.find((h) => String(h.id) === String(habitId));
+      const trimmed = (newVal || '').trim();
+      if (!habit || !trimmed) return;
+      habit.label = trimmed;
       saveState();
-      renderAll();
     }
 
-    function moveHabit(index, direction) {
+    function moveHabitRow(index, direction) {
       const targetIdx = index + direction;
       if (targetIdx < 0 || targetIdx >= appState.habits.length) return;
       const [moved] = appState.habits.splice(index, 1);
@@ -1351,129 +2253,131 @@
       renderHabits();
     }
 
-    function renderNewHabitDaysGrid() {
-      const grid = document.getElementById('newHabitDaysGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
-      DAYS.forEach((d) => {
-        const active = newHabitSelectedDays.includes(d.key);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.onclick = () => {
-          const idx = newHabitSelectedDays.indexOf(d.key);
-          if (idx >= 0) {
-            if (newHabitSelectedDays.length === 1) {
-              showToast('Select at least one day');
-              return;
-            }
-            newHabitSelectedDays.splice(idx, 1);
-          } else {
-            newHabitSelectedDays.push(d.key);
-          }
-          renderNewHabitDaysGrid();
-        };
-        btn.className = `py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
-          active
-            ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
-            : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
-        }`;
-        btn.textContent = d.short;
-        grid.appendChild(btn);
-      });
+    function updateSleepTime(field, value) {
+      if (!appState.sleep[selectedDay]) appState.sleep[selectedDay] = { wakeTime: '', bedTime: '' };
+      appState.sleep[selectedDay][field] = value;
+      saveState();
+      renderDayTabs();
+      renderHabits();
     }
 
-    function toggleAllNewHabitDays() {
-      if (newHabitSelectedDays.length === DAYS.length) {
-        newHabitSelectedDays = ['MON'];
+    function clampWaterLitres(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return 0;
+      return Math.min(3.6, Math.round(num * 10) / 10);
+    }
+
+    function applyWaterVisuals(litres) {
+      const box = document.getElementById('waterTrackerBox');
+      const badge = document.getElementById('waterTargetBadge');
+      const display = document.getElementById('waterValueDisplay');
+      const slider = document.getElementById('waterSliderInput');
+      if (!box || !badge || !display || !slider) return;
+
+      const pct = Math.min(100, Math.max(0, (litres / 3.6) * 100));
+      const goalMet = litres >= 3.6;
+      const fillColor = goalMet ? '#10b981' : '#3b82f6';
+
+      display.textContent = `${litres.toFixed(1)} / 3.6 L`;
+      slider.value = String(litres);
+      slider.style.background = `linear-gradient(to right, ${fillColor} 0%, ${fillColor} ${pct}%, #181b22 ${pct}%, #181b22 100%)`;
+
+      if (goalMet) {
+        box.className = 'bg-[#10b981]/12 border border-[#10b981]/45 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        badge.textContent = '3.6L Hit ✓';
+        badge.className =
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
+        display.className = 'text-xs font-extrabold text-[#10b981] tabular-nums';
+      } else if (litres > 0) {
+        box.className = 'bg-[#0f1115] border border-[#3b82f6]/40 rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        badge.textContent = '3.6L Goal';
+        badge.className =
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#3b82f6]/15 text-[#93c5fd] border border-[#3b82f6]/35';
+        display.className = 'text-xs font-extrabold text-[#93c5fd] tabular-nums';
       } else {
-        newHabitSelectedDays = DAYS.map((d) => d.key);
+        box.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-2.5 transition-colors';
+        badge.textContent = '3.6L Goal';
+        badge.className =
+          'text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]';
+        display.className = 'text-xs font-extrabold text-[#9ca3af] tabular-nums';
       }
-      renderNewHabitDaysGrid();
     }
 
-    function toggleHabitOptional(habitId) {
-      const habit = appState.habits.find((h) => h.id === habitId);
-      if (!habit) return;
-      habit.optional = !habit.optional;
-      if (habit.optional && !habit.badge) {
-        habit.badge = 'Optional';
-      }
-      saveState();
-      renderAll();
+    function previewWaterIntake(val) {
+      applyWaterVisuals(clampWaterLitres(val));
     }
 
-    function toggleHabitPriority(habitId, event) {
-      if (event) event.stopPropagation();
-      const habit = appState.habits.find((h) => h.id === habitId);
-      if (!habit || habit.locked) return;
-      habit.priority = !habit.priority;
+    function updateWaterIntake(val) {
+      if (!appState.water || typeof appState.water !== 'object') appState.water = {};
+      const clamped = clampWaterLitres(val);
+      appState.water[selectedDay] = clamped;
+      applyWaterVisuals(clamped);
       saveState();
-      renderAll();
-      showToast(habit.priority ? 'Marked as Priority' : 'Priority removed');
     }
 
-    function addNewHabit() {
-      const input = document.getElementById('newHabitLabelInput');
-      const optEl = document.getElementById('newHabitOptional');
-      const prioEl = document.getElementById('newHabitPriority');
-      const label = input.value.trim();
-      if (!label) {
-        showToast('Enter a habit name first');
-        return;
-      }
-      const newHabit = {
-        id: 'habit_' + Date.now(),
-        label,
-        priority: Boolean(prioEl && prioEl.checked),
-      };
-      const orderedDays = DAYS.map((d) => d.key).filter((k) => newHabitSelectedDays.includes(k));
-      if (orderedDays.length > 0 && orderedDays.length < DAYS.length) {
-        newHabit.days = orderedDays;
-      }
-      if (optEl && optEl.checked) {
-        newHabit.optional = true;
-        newHabit.badge = 'Optional';
-      }
-      appState.habits.push(newHabit);
-      input.value = '';
-      newHabitSelectedDays = DAYS.map((d) => d.key);
-      renderNewHabitDaysGrid();
-      if (optEl) optEl.checked = false;
-      if (prioEl) prioEl.checked = false;
-      saveState();
-      renderAll();
-      showToast('Habit added');
+    function renderWaterTracker() {
+      if (!appState.water || typeof appState.water !== 'object') appState.water = {};
+      const litres = clampWaterLitres(appState.water[selectedDay] || 0);
+      applyWaterVisuals(litres);
     }
 
     function deleteHabit(habitId) {
-      appState.habits = appState.habits.filter((h) => h.id !== habitId);
+      if (!Array.isArray(appState.deletedHabits)) appState.deletedHabits = [];
+      const targetId = String(habitId);
+      if (!appState.deletedHabits.includes(targetId)) {
+        appState.deletedHabits.push(targetId);
+      }
+      appState.habits = appState.habits.filter((h) => String(h.id) !== targetId);
       saveState();
       renderAll();
       showToast('Habit deleted');
     }
 
-    // To-Do's for the Day Actions
-    function toggleNewTodoPriority() {
-      newTodoPriority = !newTodoPriority;
-      const btn = document.getElementById('newTodoPriorityBtn');
-      if (!btn) return;
-      btn.className = newTodoPriority
-        ? 'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5] shrink-0'
-        : 'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white shrink-0';
+    function toggleHabitStreaksEnabled() {
+      appState.habitStreaksEnabled = !appState.habitStreaksEnabled;
+      saveState();
+      renderHabits();
+      showToast(
+        appState.habitStreaksEnabled
+          ? 'Streaks & missed alerts enabled'
+          : 'Streaks & missed alerts turned off'
+      );
     }
 
-    function toggleTodoPriority(todoId, event) {
-      if (event) event.stopPropagation();
-      const list = appState.todos[selectedDay] || [];
-      const item = list.find((t) => t.id === todoId);
-      if (item) {
-        item.priority = !item.priority;
-        saveState();
-        renderTodos();
-        showToast(item.priority ? 'To-do marked Priority' : 'Priority removed');
+    function getHabitStreakOrMissedStatus(habit, dayKey) {
+      if (!appState.habitStreaksEnabled || !habit || habit.type === 'time') return null;
+      const dayIdx = DAYS.findIndex((d) => d.key === dayKey);
+      if (dayIdx <= 0) return null;
+
+      let priorStreak = 0;
+      let checkedImmediatePrev = false;
+
+      for (let i = dayIdx - 1; i >= 0; i--) {
+        const prevKey = DAYS[i].key;
+        const isScheduled = !habit.days || habit.days.includes(prevKey);
+        if (!isScheduled) continue;
+
+        const wasTicked = Boolean(appState.checks[prevKey]?.[habit.id]);
+        if (!checkedImmediatePrev) {
+          checkedImmediatePrev = true;
+          if (!wasTicked) {
+            return habit.optional ? null : { status: 'missed' };
+          }
+          priorStreak = 1;
+        } else if (wasTicked) {
+          priorStreak++;
+        } else {
+          break;
+        }
       }
+
+      if (priorStreak >= 1) {
+        return { status: 'streak', dayCount: priorStreak + 1 };
+      }
+      return null;
     }
 
+    // To-Do's for the Day Actions
     function toggleEditTodosMode() {
       isEditingTodos = !isEditingTodos;
       const btn = document.getElementById('editTodosBtn');
@@ -1489,534 +2393,377 @@
       renderTodos();
     }
 
-    function updateTodoText(todoId, newText) {
-      const trimmed = newText.trim();
-      if (!trimmed) return;
-      const list = appState.todos[selectedDay] || [];
-      const item = list.find((t) => t.id === todoId);
-      if (item) {
-        item.text = trimmed;
-        saveState();
+    function toggleNewTodoPriority() {
+      newTodoPriority = !newTodoPriority;
+      const btn = document.getElementById('newTodoPriorityBtn');
+      if (newTodoPriority) {
+        btn.className =
+          'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#ef4444]/20 border-[#ef4444] text-[#fca5a5] shrink-0';
+      } else {
+        btn.className =
+          'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white shrink-0';
       }
     }
 
     function addTodo() {
       const input = document.getElementById('newTodoInput');
-      const text = input.value.trim();
-      if (!text) {
-        showToast('Type a to-do task first');
-        return;
-      }
-      if (!appState.todos[selectedDay]) {
-        appState.todos[selectedDay] = [];
-      }
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      if (!Array.isArray(appState.todos[selectedDay])) appState.todos[selectedDay] = [];
       appState.todos[selectedDay].push({
-        id: Date.now(),
+        id: 't_' + Date.now(),
         text,
         done: false,
         priority: newTodoPriority,
+        rolledOver: false,
       });
       input.value = '';
-      if (newTodoPriority) {
-        toggleNewTodoPriority();
-      }
+      if (newTodoPriority) toggleNewTodoPriority();
       saveState();
       renderTodos();
     }
 
     function toggleTodo(todoId) {
-      if (isEditingTodos) return;
       const list = appState.todos[selectedDay] || [];
-      const item = list.find((t) => t.id === todoId);
-      if (item) {
-        item.done = !item.done;
-        saveState();
-        renderTodos();
-      }
+      const item = list.find((t) => String(t.id) === String(todoId));
+      if (!item) return;
+      item.done = !item.done;
+      saveState();
+      renderTodos();
+    }
+
+    function toggleTodoPriority(todoId, event) {
+      if (event) event.stopPropagation();
+      const list = appState.todos[selectedDay] || [];
+      const item = list.find((t) => String(t.id) === String(todoId));
+      if (!item) return;
+      item.priority = !item.priority;
+      saveState();
+      renderTodos();
+    }
+
+    function updateTodoText(todoId, newVal) {
+      const list = appState.todos[selectedDay] || [];
+      const item = list.find((t) => String(t.id) === String(todoId));
+      const trimmed = (newVal || '').trim();
+      if (!item || !trimmed) return;
+      item.text = trimmed;
+      saveState();
     }
 
     function deleteTodo(todoId) {
-      const list = appState.todos[selectedDay] || [];
-      appState.todos[selectedDay] = list.filter((t) => t.id !== todoId);
+      if (!Array.isArray(appState.deletedTodos)) appState.deletedTodos = [];
+      const targetId = String(todoId);
+      if (!appState.deletedTodos.includes(targetId)) {
+        appState.deletedTodos.push(targetId);
+      }
+      appState.todos[selectedDay] = (appState.todos[selectedDay] || []).filter((t) => String(t.id) !== targetId);
       saveState();
       renderTodos();
-      showToast('To-do removed');
+      showToast('Task deleted');
     }
 
-    // Master List of To-Do's & Automatic Midnight Rollover
+    function moveTodoToMasterList(todoId, event) {
+      if (event) event.stopPropagation();
+      const list = appState.todos[selectedDay] || [];
+      const idx = list.findIndex((t) => String(t.id) === String(todoId));
+      if (idx === -1) return;
+      const [moved] = list.splice(idx, 1);
+      appState.masterTodos.unshift({
+        id: String(moved.id),
+        text: moved.text,
+        priority: Boolean(moved.priority),
+      });
+      saveState();
+      renderTodos();
+      renderMasterTodos();
+      showToast('Moved to Master List');
+    }
+
+    // Master List of To-Do's Actions
     function toggleNewMasterTodoPriority() {
       newMasterTodoPriority = !newMasterTodoPriority;
       const btn = document.getElementById('newMasterTodoPriorityBtn');
-      if (!btn) return;
-      btn.className = newMasterTodoPriority
-        ? 'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5] shrink-0'
-        : 'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white shrink-0';
+      if (newMasterTodoPriority) {
+        btn.className =
+          'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#ef4444]/20 border-[#ef4444] text-[#fca5a5] shrink-0';
+      } else {
+        btn.className =
+          'px-2.5 py-2 rounded-xl text-xs font-extrabold border transition-all bg-[#0f1115] border-[#2a2f3d] text-[#9ca3af] hover:text-white shrink-0';
+      }
     }
 
     function addMasterTodo() {
       const input = document.getElementById('newMasterTodoInput');
-      const text = input.value.trim();
-      if (!text) {
-        showToast('Type a task for the Master List first');
-        return;
-      }
-      if (!Array.isArray(appState.masterTodos)) {
-        appState.masterTodos = [];
-      }
-      appState.masterTodos.push({
-        id: Date.now() + Math.floor(Math.random() * 1000),
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      if (!Array.isArray(appState.masterTodos)) appState.masterTodos = [];
+      appState.masterTodos.unshift({
+        id: 'm_' + Date.now(),
         text,
         priority: newMasterTodoPriority,
       });
       input.value = '';
-      if (newMasterTodoPriority) {
-        toggleNewMasterTodoPriority();
-      }
+      if (newMasterTodoPriority) toggleNewMasterTodoPriority();
       saveState();
       renderMasterTodos();
       showToast('Added to Master List');
     }
 
     function toggleMasterTodoPriority(masterId) {
-      const item = (appState.masterTodos || []).find((t) => t.id === masterId);
-      if (item) {
-        item.priority = !item.priority;
-        saveState();
-        renderMasterTodos();
-      }
+      const item = (appState.masterTodos || []).find((m) => String(m.id) === String(masterId));
+      if (!item) return;
+      item.priority = !item.priority;
+      saveState();
+      renderMasterTodos();
+    }
+
+    function moveMasterToSelectedDay(masterId) {
+      const idx = (appState.masterTodos || []).findIndex((m) => String(m.id) === String(masterId));
+      if (idx === -1) return;
+      const [moved] = appState.masterTodos.splice(idx, 1);
+      if (!Array.isArray(appState.todos[selectedDay])) appState.todos[selectedDay] = [];
+      appState.todos[selectedDay].push({
+        id: String(moved.id),
+        text: moved.text,
+        done: false,
+        priority: Boolean(moved.priority),
+        rolledOver: false,
+      });
+      saveState();
+      renderMasterTodos();
+      renderTodos();
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || { short: selectedDay };
+      showToast(`Moved to ${dayObj.short}`);
     }
 
     function deleteMasterTodo(masterId) {
-      appState.masterTodos = (appState.masterTodos || []).filter((t) => t.id !== masterId);
+      if (!Array.isArray(appState.deletedTodos)) appState.deletedTodos = [];
+      const targetId = String(masterId);
+      if (!appState.deletedTodos.includes(targetId)) {
+        appState.deletedTodos.push(targetId);
+      }
+      appState.masterTodos = (appState.masterTodos || []).filter((t) => String(t.id) !== targetId);
       saveState();
       renderMasterTodos();
       showToast('Removed from Master List');
     }
 
-    function moveMasterToSelectedDay(masterId) {
-      const idx = (appState.masterTodos || []).findIndex((t) => t.id === masterId);
-      if (idx === -1) return;
-      const [item] = appState.masterTodos.splice(idx, 1);
-      if (!appState.todos[selectedDay]) {
-        appState.todos[selectedDay] = [];
-      }
-      appState.todos[selectedDay].push({
-        id: item.id,
-        text: item.text,
-        done: false,
-        priority: Boolean(item.priority),
-      });
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || { full: selectedDay };
-      saveState();
-      renderTodos();
-      renderMasterTodos();
-      renderDayTabs();
-      showToast(`Moved to ${dayObj.full}'s To-Do's`);
-    }
-
-    function moveTodoToMasterList(todoId, event) {
-      if (event) event.stopPropagation();
-      const list = appState.todos[selectedDay] || [];
-      const idx = list.findIndex((t) => t.id === todoId);
-      if (idx === -1) return;
-      const [item] = list.splice(idx, 1);
-      if (!Array.isArray(appState.masterTodos)) {
-        appState.masterTodos = [];
-      }
-      appState.masterTodos.push({
-        id: item.id,
-        text: item.text,
-        priority: Boolean(item.priority),
-      });
-      saveState();
-      renderTodos();
-      renderMasterTodos();
-      renderDayTabs();
-      showToast('Moved back to Master List');
-    }
-
-    function rolloverIncompleteTodos(isLiveMidnight = false) {
-      const todayDateStamp = getLocalDateStamp();
-      const todayKey = getTodayDayKey();
-      const todayIdx = DAYS.findIndex((d) => d.key === todayKey);
-      let movedCount = 0;
-
-      // Roll forward any incomplete tasks from earlier days of the current week into today
-      for (let i = 0; i < todayIdx; i++) {
-        const pastKey = DAYS[i].key;
-        const pastList = appState.todos[pastKey] || [];
-        const incomplete = pastList.filter((t) => !t.done);
-        if (incomplete.length > 0) {
-          appState.todos[pastKey] = pastList.filter((t) => t.done);
-          if (!appState.todos[todayKey]) appState.todos[todayKey] = [];
-          appState.todos[todayKey].push(
-            ...incomplete.map((t) => ({ ...t, rolledOver: true }))
-          );
-          movedCount += incomplete.length;
-        }
-      }
-
-      // If a new calendar date has started (past midnight) and today is Monday (new week),
-      // roll over any unfinished items from the previous week's days into Monday
-      if (appState.lastRolloverDate !== todayDateStamp) {
-        if (todayKey === 'MON') {
-          ['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach((prevWeekDay) => {
-            const list = appState.todos[prevWeekDay] || [];
-            const incomplete = list.filter((t) => !t.done);
-            if (incomplete.length > 0) {
-              appState.todos[prevWeekDay] = list.filter((t) => t.done);
-              if (!appState.todos.MON) appState.todos.MON = [];
-              appState.todos.MON.push(
-                ...incomplete.map((t) => ({ ...t, rolledOver: true }))
-              );
-              movedCount += incomplete.length;
-            }
-          });
-        }
-        appState.lastRolloverDate = todayDateStamp;
-        if (isLiveMidnight) {
-          selectedDay = todayKey;
-        }
-        saveState();
-      } else if (movedCount > 0) {
-        saveState();
-      }
-
-      if (movedCount > 0) {
-        showToast(
-          `${movedCount} unfinished to-do${movedCount > 1 ? 's' : ''} rolled over to today`
-        );
-      }
-      return movedCount > 0;
-    }
-
-    function scheduleMidnightRollover() {
-      const now = new Date();
-      const nextMidnight = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() + 1,
-        0,
-        0,
-        2
-      );
-      const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
-      setTimeout(() => {
-        rolloverIncompleteTodos(true);
-        renderAll();
-        scheduleMidnightRollover();
-      }, msUntilMidnight);
-    }
-
-    function updateSleepTime(field, val) {
-      if (!appState.sleep[selectedDay]) {
-        appState.sleep[selectedDay] = { wakeTime: '', bedTime: '' };
-      }
-      appState.sleep[selectedDay][field] = val || '';
-      saveState();
-      renderHabits();
-      renderDayTabs();
-    }
-
-    function setTimeNow(field) {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      updateSleepTime(field, `${hh}:${mm}`);
-    }
-
-    function toggleCheck(habitId) {
-      if (isEditingHabits) return;
-      if (!appState.checks[selectedDay]) {
-        appState.checks[selectedDay] = {};
-      }
-      appState.checks[selectedDay][habitId] = !appState.checks[selectedDay][habitId];
-      saveState();
-      renderAll();
-    }
-
-    // Bankwest Savings Balance & Cash Flow Actions
-    function updateBankwestBalance(rawVal) {
-      const parsed = parseFloat(rawVal);
-      if (isNaN(parsed) || parsed < 0) {
-        showToast('Enter a valid balance');
-        renderFinance();
-        return;
-      }
-      appState.finance.bankwestBalance = Math.round(parsed * 100) / 100;
+    // Finance Actions
+    function updateBankwestBalance(val) {
+      const parsed = parseFloat(val);
+      appState.finance.bankwestBalance = isNaN(parsed) || parsed < 0 ? 0 : Math.round(parsed * 100) / 100;
       saveState();
       renderFinance();
-      showToast('Bankwest balance updated');
+    }
+
+    function updateWeeklyBudgetCap(val) {
+      const parsed = parseFloat(val);
+      appState.finance.weeklyBudget = isNaN(parsed) || parsed <= 0 ? DEFAULT_WEEKLY_BUDGET : Math.round(parsed * 100) / 100;
+      saveState();
+      renderFinance();
+      showToast(`Weekly budget cap set to $${appState.finance.weeklyBudget.toFixed(0)}`);
     }
 
     function setTxType(type) {
-      currentTxType = type;
+      activeTxType = type === 'income' ? 'income' : 'spend';
       const spendBtn = document.getElementById('txTypeSpendBtn');
-      const incomeBtn = document.getElementById('txTypeIncomeBtn');
-      if (type === 'spend') {
+      const incBtn = document.getElementById('txTypeIncomeBtn');
+      if (activeTxType === 'spend') {
         spendBtn.className =
           'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]';
-        incomeBtn.className =
+        incBtn.className =
           'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
       } else {
-        incomeBtn.className =
-          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]';
         spendBtn.className =
           'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
+        incBtn.className =
+          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]';
       }
     }
 
     function addTransaction() {
       const noteEl = document.getElementById('txNoteInput');
       const amtEl = document.getElementById('txAmountInput');
-      const amount = parseFloat(amtEl.value);
+      const note = (noteEl?.value || '').trim() || (activeTxType === 'income' ? 'Income' : 'Expense');
+      const amount = parseFloat(amtEl?.value || '');
       if (isNaN(amount) || amount <= 0) {
         showToast('Enter a valid dollar amount');
         return;
       }
-      const note =
-        noteEl.value.trim() || (currentTxType === 'spend' ? 'Daily Expense' : 'Other Income');
-      if (!appState.finance.transactions[selectedDay]) {
+      if (!Array.isArray(appState.finance.transactions[selectedDay])) {
         appState.finance.transactions[selectedDay] = [];
       }
       appState.finance.transactions[selectedDay].push({
-        id: Date.now(),
-        type: currentTxType,
+        id: 'tx_' + Date.now(),
+        type: activeTxType,
         note,
         amount: Math.round(amount * 100) / 100,
       });
+      if (activeTxType === 'spend') {
+        const currentUsed = Number(appState.finance.creditCardUsed) || 0;
+        appState.finance.creditCardUsed = Math.round((currentUsed + amount) * 100) / 100;
+      }
       noteEl.value = '';
       amtEl.value = '';
       saveState();
       renderFinance();
     }
 
+    function replenishCreditCardFromSavings() {
+      const used = Math.round((Number(appState.finance.creditCardUsed) || 0) * 100) / 100;
+      if (used <= 0) {
+        showToast('Credit card is already at $1,000.00');
+        return;
+      }
+      const savings = Number(appState.finance.bankwestBalance) || 0;
+      if (savings < used) {
+        showToast('Insufficient Bankwest savings to replenish');
+        return;
+      }
+      appState.finance.bankwestBalance = Math.round((savings - used) * 100) / 100;
+      appState.finance.creditCardUsed = 0;
+      saveState();
+      renderFinance();
+      showToast(`Replenished $${used.toFixed(2)} from Bankwest Savings`);
+    }
+
     function deleteTransaction(txId) {
-      const list = appState.finance.transactions[selectedDay] || [];
-      appState.finance.transactions[selectedDay] = list.filter((tx) => tx.id !== txId);
+      if (!Array.isArray(appState.deletedTxs)) appState.deletedTxs = [];
+      const targetId = String(txId);
+      if (!appState.deletedTxs.includes(targetId)) {
+        appState.deletedTxs.push(targetId);
+      }
+      const removedTx = (appState.finance.transactions[selectedDay] || []).find(
+        (tx) => String(tx.id) === targetId
+      );
+      if (removedTx && removedTx.type === 'spend') {
+        const currentUsed = Number(appState.finance.creditCardUsed) || 0;
+        appState.finance.creditCardUsed = Math.max(0, Math.round((currentUsed - (Number(removedTx.amount) || 0)) * 100) / 100);
+      }
+      appState.finance.transactions[selectedDay] = (appState.finance.transactions[selectedDay] || []).filter(
+        (tx) => String(tx.id) !== targetId
+      );
       saveState();
       renderFinance();
     }
 
     function computeWeeklyFinanceTotals() {
+      const bal = Number(appState.finance.bankwestBalance) || 0;
+      const dailyInterest = (bal * BANKWEST_RATE) / 365;
+      const weeklyInterest = dailyInterest * 7;
+
       let totalSpend = 0;
       let totalOtherIncome = 0;
       DAYS.forEach((d) => {
-        const list = appState.finance.transactions[d.key] || [];
-        list.forEach((tx) => {
-          if (tx.type === 'spend') totalSpend += Number(tx.amount) || 0;
-          if (tx.type === 'income') totalOtherIncome += Number(tx.amount) || 0;
+        (appState.finance.transactions[d.key] || []).forEach((tx) => {
+          if (tx.type === 'income') {
+            totalOtherIncome += Number(tx.amount) || 0;
+          } else {
+            totalSpend += Number(tx.amount) || 0;
+          }
         });
       });
-      const { daily, weekly } = calculateBankwestInterest(appState.finance.bankwestBalance);
-      const netWeekly = weekly + totalOtherIncome - totalSpend;
-      return { totalSpend, totalOtherIncome, dailyInterest: daily, weeklyInterest: weekly, netWeekly };
+
+      const netWeekly = weeklyInterest + totalOtherIncome - totalSpend;
+      return { dailyInterest, weeklyInterest, totalSpend, totalOtherIncome, netWeekly };
     }
 
-    function getMostRecentLoggedWeight() {
-      const selectedIdx = DAYS.findIndex((d) => d.key === selectedDay);
-      for (let i = selectedIdx - 1; i >= 0; i--) {
-        const w = appState.body.daily[DAYS[i].key]?.actualWeight;
-        if (w !== null && w !== undefined && !isNaN(w)) return Number(w);
-      }
-      for (let i = DAYS.length - 1; i >= 0; i--) {
-        const w = appState.body.daily[DAYS[i].key]?.actualWeight;
-        if (w !== null && w !== undefined && !isNaN(w)) return Number(w);
-      }
-      return BASELINE_WEIGHT;
-    }
-
+    // Body & MyNetDiary OCR Actions
     function stepForecastWeight(delta) {
-      const current = Number(appState.body.forecastWeight) || 93.0;
-      appState.body.forecastWeight = Math.max(30, Math.round((current + delta) * 10) / 10);
+      const cur = Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
+      appState.body.forecastWeight = Math.max(30, Math.round((cur + delta) * 10) / 10);
       saveState();
       renderBody();
     }
 
     function stepActualWeight(delta) {
-      const dayEntry = appState.body.daily[selectedDay];
-      if (dayEntry.actualWeight === null || dayEntry.actualWeight === undefined) {
-        dayEntry.actualWeight = getMostRecentLoggedWeight();
-      } else {
-        dayEntry.actualWeight = Math.max(30, Math.round((Number(dayEntry.actualWeight) + delta) * 10) / 10);
+      if (!appState.body.daily[selectedDay]) {
+        appState.body.daily[selectedDay] = { actualWeight: null, screenshot: '', ocrText: '' };
       }
+      const cur = appState.body.daily[selectedDay].actualWeight;
+      const base = cur !== null && cur !== undefined ? Number(cur) : Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
+      appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((base + delta) * 10) / 10);
       saveState();
       renderBody();
     }
 
     function clearActualWeight() {
+      if (!appState.body.daily[selectedDay]) return;
       appState.body.daily[selectedDay].actualWeight = null;
       saveState();
       renderBody();
     }
 
-    // Compress uploaded screenshot for safe localStorage persistence while preserving sharp OCR text
-    function compressImageForStorage(dataUrl, maxWidth = 1100, quality = 0.82) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+    function compressImageDataUrl(file, maxWidth = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
         };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
     }
 
-    // Parse raw Tesseract OCR output into clean MyNetDiary macros & food items
-    function formatMyNetDiaryOcr(rawText) {
-      const rawLines = rawText
-        .split('\n')
-        .map((l) => l.replace(/[|~`]+/g, ' ').replace(/\s+/g, ' ').trim())
-        .filter((l) => l.length > 1);
-
-      const fullBlob = rawLines.join(' ');
-
-      let calSummary = '';
-      const topBarMatch = fullBlob.match(/Calorie\s*Budget\s*Eaten\s*Left[^\d]{0,20}([\d,]{3,5})\s+([\d,]{1,4})\s+([\d,]{1,4})/i);
-      if (topBarMatch) {
-        calSummary = `${topBarMatch[2].replace(/,/g, '')} eaten / ${topBarMatch[1].replace(/,/g, '')} budget (${topBarMatch[3].replace(/,/g, '')} left)`;
-      } else {
-        const calMatch = fullBlob.match(/(\d{3,4})\s*(?:kcal|cal(?:ories)?)\b/i);
-        if (calMatch) calSummary = `${calMatch[1]} kcal`;
-      }
-
-      const macroParts = [];
-      if (calSummary) macroParts.push(`Calories: ${calSummary}`);
-
-      const bottomMacroMatch = fullBlob.match(
-        /Carbs\s+Protein\s+Total\s*Fat[\s\S]{0,120}?(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(?:average|[A-D]|left)/i
-      );
-      if (bottomMacroMatch) {
-        macroParts.push(`Protein: ${bottomMacroMatch[2]}g`);
-        macroParts.push(`Carbs: ${bottomMacroMatch[1]}g`);
-        macroParts.push(`Fat: ${bottomMacroMatch[3]}g`);
-      } else {
-        const protMatch = fullBlob.match(/(?:protein|prot)[^\d]{0,10}(\d{1,3}(?:\.\d+)?)\s*g/i);
-        const carbMatch = fullBlob.match(/(?:carbs?|carbohydrate)[^\d]{0,10}(\d{1,3}(?:\.\d+)?)\s*g/i);
-        const fatMatch = fullBlob.match(/(?:total\s*fat|fat)[^\d]{0,10}(\d{1,3}(?:\.\d+)?)\s*g/i);
-        if (protMatch) macroParts.push(`Protein: ${protMatch[1]}g`);
-        if (carbMatch) macroParts.push(`Carbs: ${carbMatch[1]}g`);
-        if (fatMatch) macroParts.push(`Fat: ${fatMatch[1]}g`);
-      }
-
-      const fiberMatch = fullBlob.match(/(?:fiber|fibre)[^\d]{0,12}(\d{1,3}(?:\.\d+)?)\s*g?/i);
-      const saltMatch = fullBlob.match(/(?:salt|sodium)[^\d]{0,12}(\d{1,4}(?:\.\d+)?)\s*(?:g|mg)?/i);
-      if (fiberMatch && Number(fiberMatch[1]) > 0) macroParts.push(`Fibre: ${fiberMatch[1]}g`);
-      if (saltMatch && Number(saltMatch[1]) > 0) macroParts.push(`Salt/Sodium: ${saltMatch[1]}`);
-
-      const junkPatterns = [
-        /https?:\/\/|www\.|\.com|\.au|\.do/i,
-        /\bx\b.*\bx\b/i,
-        /mynetdiary|dashboard|exercise|analysis|health|community|settings|send feedback/i,
-        /consumed food|fd\.?\s*grade|sat\.?\s*fat|trans\s*fat|calcium|sugars/i,
-        /^(breakfast|lunch|dinner|snacks|water|today|yesterday)\s*(add)?$/i,
-        /^search$/i,
-        /cals,\s*\d+%\s*(under|over)/i,
-        /^\d+\s*left\s*\d+/i,
-      ];
-
-      const mealHeaders = /^(breakfast|lunch|dinner|snacks)\b/i;
-      const foodLines = [];
-      let currentMeal = '';
-
-      rawLines.forEach((line) => {
-        const mealMatch = line.match(mealHeaders);
-        if (mealMatch && /\badd\b/i.test(line)) {
-          currentMeal = mealMatch[1].toUpperCase();
-          return;
-        }
-        if (junkPatterns.some((rx) => rx.test(line))) return;
-        if (!/[a-zA-Z]{3,}/.test(line)) return;
-        if (line.length < 5) return;
-
-        const cleanFood = line.replace(/^[^a-zA-Z0-9]+/, '').trim();
-        if (cleanFood.length >= 4) {
-          foodLines.push(currentMeal ? `[${currentMeal}] ${cleanFood}` : cleanFood);
-        }
-      });
-
-      const out = [];
-      if (macroParts.length > 0) {
-        out.push(`Macros: ${macroParts.join(' | ')}`);
-      }
-      if (foodLines.length > 0) {
-        out.push(`Logged Items:\n${foodLines.slice(0, 20).map((item) => `• ${item}`).join('\n')}`);
-      }
-      return out.length > 0 ? out.join('\n') : rawLines.join('\n');
-    }
-
-    async function runOcrOnDayScreenshot(dayKey, imageDataUrl) {
-      const progressWrap = document.getElementById('ocrProgressWrap');
-      const progressText = document.getElementById('ocrProgressText');
-      if (!window.Tesseract) {
-        showToast('OCR engine loading — try Re-scan in a moment');
-        return;
-      }
-      if (progressWrap) progressWrap.classList.remove('hidden');
-      if (progressText) progressText.textContent = 'Reading macros & food log from screenshot...';
-
+    async function runOcrOnDataUrl(dataUrl, dayKey) {
+      const progWrap = document.getElementById('ocrProgressWrap');
+      const progText = document.getElementById('ocrProgressText');
+      if (!window.Tesseract) return;
       try {
-        const result = await Tesseract.recognize(imageDataUrl, 'eng', {
-          logger: (m) => {
-            if (m.status === 'recognizing text' && progressText) {
-              const pct = Math.round((m.progress || 0) * 100);
-              progressText.textContent = `Reading MyNetDiary text... ${pct}%`;
-            }
-          },
-        });
-        const formatted = formatMyNetDiaryOcr(result?.data?.text || '');
-        appState.body.daily[dayKey].ocrText = formatted;
-        saveState();
-        if (selectedDay === dayKey) {
-          renderBody();
+        if (progWrap) progWrap.classList.remove('hidden');
+        if (progText) progText.textContent = 'Scanning MyNetDiary screenshot...';
+        const result = await window.Tesseract.recognize(dataUrl, 'eng');
+        const rawText = (result?.data?.text || '')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .join('\n');
+        if (appState.body.daily[dayKey]) {
+          appState.body.daily[dayKey].ocrText = rawText;
+          saveState();
+          if (selectedDay === dayKey) renderBody();
         }
-        showToast('Macros & food items extracted');
-      } catch (err) {
-        showToast('Could not auto-read text — edit manually below');
+      } catch (e) {
+        showToast('OCR scan skipped — you can type notes manually');
       } finally {
-        if (progressWrap) progressWrap.classList.add('hidden');
+        if (progWrap) progWrap.classList.add('hidden');
       }
     }
 
-    function handleScreenshotUpload(event) {
-      const file = event.target.files && event.target.files[0];
+    async function handleScreenshotUpload(event) {
+      const file = event.target?.files?.[0];
       if (!file) return;
       const targetDay = selectedDay;
-      const reader = new FileReader();
-      reader.onload = async function (e) {
-        const compressed = await compressImageForStorage(e.target.result);
+      try {
+        const compressed = await compressImageDataUrl(file);
+        if (!appState.body.daily[targetDay]) {
+          appState.body.daily[targetDay] = { actualWeight: null, screenshot: '', ocrText: '' };
+        }
         appState.body.daily[targetDay].screenshot = compressed;
-        appState.body.daily[targetDay].ocrText = '';
         saveState();
         renderBody();
-        showToast('Screenshot attached — scanning text...');
-        await runOcrOnDayScreenshot(targetDay, compressed);
-      };
-      reader.readAsDataURL(file);
-      event.target.value = '';
-    }
-
-    async function rescanCurrentScreenshot() {
-      const dayEntry = appState.body.daily[selectedDay];
-      if (!dayEntry || !dayEntry.screenshot) return;
-      await runOcrOnDayScreenshot(selectedDay, dayEntry.screenshot);
-    }
-
-    function updateOcrText(val) {
-      if (!appState.body.daily[selectedDay]) {
-        appState.body.daily[selectedDay] = { actualWeight: null, screenshot: '', ocrText: '' };
+        await runOcrOnDataUrl(compressed, targetDay);
+      } catch (e) {
+        showToast('Could not process screenshot');
+      } finally {
+        event.target.value = '';
       }
-      appState.body.daily[selectedDay].ocrText = val;
-      saveState();
     }
 
     function removeScreenshot() {
+      if (!appState.body.daily[selectedDay]) return;
       appState.body.daily[selectedDay].screenshot = '';
       appState.body.daily[selectedDay].ocrText = '';
       saveState();
@@ -2024,318 +2771,272 @@
       showToast('Screenshot removed');
     }
 
-    function getHabitsForDay(dayKey) {
-      return appState.habits.filter((h) => !h.days || h.days.includes(dayKey));
+    function rescanCurrentScreenshot() {
+      const entry = appState.body.daily[selectedDay];
+      if (!entry?.screenshot) return;
+      runOcrOnDataUrl(entry.screenshot, selectedDay);
     }
 
-    function getDayCompletionStats(dayKey) {
-      const habitsForDay = getHabitsForDay(dayKey);
-      const dayChecks = appState.checks[dayKey] || {};
-      const daySleep = appState.sleep[dayKey] || {};
-      const requiredHabits = habitsForDay.filter((h) => !h.optional);
-      let completedCount = 0;
-      requiredHabits.forEach((h) => {
-        if (h.type === 'time') {
-          if (daySleep[h.field]) completedCount++;
-        } else if (dayChecks[h.id]) {
-          completedCount++;
-        }
-      });
-      const totalRequired = requiredHabits.length;
-      const pct = totalRequired > 0 ? Math.round((completedCount / totalRequired) * 100) : 0;
-
-      const priorityHabits = habitsForDay.filter((h) => h.priority && h.type !== 'time');
-      let priorityRemaining = 0;
-      priorityHabits.forEach((h) => {
-        if (!dayChecks[h.id]) priorityRemaining++;
-      });
-
-      return { completedCount, totalRequired, pct, priorityRemaining, totalPriority: priorityHabits.length };
+    function updateOcrText(val) {
+      if (!appState.body.daily[selectedDay]) return;
+      appState.body.daily[selectedDay].ocrText = val;
+      saveState();
     }
 
-    function renderDayTabs() {
-      const container = document.getElementById('dayTabs');
-      const todayKey = getTodayDayKey();
-      container.innerHTML = '';
-
-      DAYS.forEach((day) => {
-        const isSelected = day.key === selectedDay;
-        const isToday = day.key === todayKey;
-        const stats = getDayCompletionStats(day.key);
-        const dayTodos = appState.todos[day.key] || [];
-        const hasPendingTodos = dayTodos.some((t) => !t.done);
-        const allRequiredDone = stats.completedCount === stats.totalRequired && stats.totalRequired > 0;
-        const hasUrgentPending = (isToday || isSelected) && (!allRequiredDone || hasPendingTodos || stats.priorityRemaining > 0);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.onclick = () => selectDay(day.key);
-        btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all duration-150 ${
-          isSelected
-            ? 'bg-[#3b82f6] border-[#3b82f6] text-white shadow-md shadow-[#3b82f6]/20'
-            : allRequiredDone && !hasPendingTodos
-            ? 'bg-[#10b981]/10 border-[#10b981]/40 text-[#10b981] hover:border-[#10b981]'
-            : hasUrgentPending
-            ? 'bg-[#ef4444]/10 border-[#ef4444]/40 text-[#fca5a5] hover:border-[#ef4444]'
-            : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af] hover:border-[#3b4256] hover:text-white'
-        }`;
-
-        btn.innerHTML = `
-          <span class="text-[11px] font-extrabold tracking-wide">${day.short}</span>
-          <span class="text-[10px] mt-0.5 font-bold ${
-            isSelected
-              ? 'text-white/95'
-              : allRequiredDone
-              ? 'text-[#10b981]'
-              : hasUrgentPending
-              ? 'text-[#fca5a5]'
-              : 'text-[#6b7280]'
-          }">
-            ${stats.completedCount}/${stats.totalRequired}
-          </span>
-          ${
-            isToday
-              ? `<span class="w-1.5 h-1.5 rounded-full mt-1 ${
-                  isSelected ? 'bg-white' : allRequiredDone && !hasPendingTodos ? 'bg-[#10b981]' : 'bg-[#ef4444]'
-                }"></span>`
-              : '<span class="h-1.5 mt-1"></span>'
-          }
-        `;
-        container.appendChild(btn);
-      });
-    }
-
-    // Boxed Chronological Habit Checklist & Time Boxes inside Outer Card
+    // Render Daily Habits
     function renderHabits() {
-      const listEl = document.getElementById('habitList');
-      const habitsForDay = isEditingHabits ? appState.habits : getHabitsForDay(selectedDay);
-      const dayChecks = appState.checks[selectedDay] || {};
-      const daySleep = appState.sleep[selectedDay] || {};
+      renderWaterTracker();
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
+      const stats = getDayCompletionStats(selectedDay);
 
+      const compCard = document.getElementById('dailyCompletionCard');
+      const prioPill = document.getElementById('priorityStatusPill');
+      const progLabel = document.getElementById('progressLabel');
+      const progPct = document.getElementById('progressPercent');
+      const progBar = document.getElementById('progressBar');
+
+      if (progLabel) progLabel.textContent = `${stats.completedCount} / ${stats.totalRequired} Completed`;
+      if (progPct) progPct.textContent = `${stats.pct}%`;
+      if (progBar) progBar.style.width = `${stats.pct}%`;
+
+      if (prioPill) {
+        if (stats.priorityRemaining > 0) {
+          prioPill.textContent = `${stats.priorityRemaining} Priority Left`;
+          prioPill.classList.remove('hidden');
+        } else {
+          prioPill.classList.add('hidden');
+        }
+      }
+
+      const allComplete = stats.totalRequired > 0 && stats.completedCount === stats.totalRequired;
+      if (compCard && progLabel && progPct && progBar) {
+        if (allComplete) {
+          compCard.className = 'bg-[#181b22] border border-[#10b981]/45 rounded-2xl p-3.5 transition-colors';
+          progLabel.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
+          progPct.className = 'text-[#10b981] font-extrabold';
+          progBar.className = 'h-full bg-[#10b981] rounded-full transition-all duration-300';
+        } else {
+          compCard.className = 'bg-[#181b22] border border-[#ef4444]/40 rounded-2xl p-3.5 transition-colors';
+          progLabel.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40';
+          progPct.className = 'text-[#fca5a5] font-extrabold';
+          progBar.className = 'h-full bg-[#ef4444] rounded-full transition-all duration-300';
+        }
+      }
+
+      const listEl = document.getElementById('habitList');
+      if (!listEl) return;
       listEl.innerHTML = '';
 
-      habitsForDay.forEach((habit, idx) => {
-        if (isEditingHabits) {
-          const editRow = document.createElement('div');
-          editRow.className =
-            'bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 flex flex-col gap-2';
+      if (isEditingHabits) {
+        const streaksOn = Boolean(appState.habitStreaksEnabled);
+        const toggleCard = document.createElement('div');
+        toggleCard.className =
+          'flex items-center justify-between gap-2 bg-[#0f1115] border border-[#2a2f3d] rounded-xl px-3 py-2.5 mb-1';
+        toggleCard.innerHTML = `
+          <div>
+            <span class="block text-xs font-extrabold text-white">🔥 Streaks &amp; Missed Alerts</span>
+            <span class="block text-[10px] text-[#9ca3af] mt-0.5">Shows consecutive day streaks &amp; flags habits missed yesterday</span>
+          </div>
+          <button
+            type="button"
+            onclick="toggleHabitStreaksEnabled()"
+            class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all shrink-0 ${
+              streaksOn
+                ? 'bg-[#10b981]/20 border-[#10b981]/50 text-[#10b981]'
+                : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
+            }"
+          >
+            ${streaksOn ? '🔥 ON' : 'OFF'}
+          </button>
+        `;
+        listEl.appendChild(toggleCard);
 
-          const reorderControls = `
-            <div class="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onclick="moveHabit(${idx}, -1)"
-                ${idx === 0 ? 'disabled' : ''}
-                aria-label="Move up"
-                class="w-6 h-6 rounded-md bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-[11px] font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                onclick="moveHabit(${idx}, 1)"
-                ${idx === habitsForDay.length - 1 ? 'disabled' : ''}
-                aria-label="Move down"
-                class="w-6 h-6 rounded-md bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-[11px] font-bold text-[#9ca3af] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center"
-              >
-                ↓
-              </button>
-            </div>
-          `;
-
-          if (habit.locked) {
-            editRow.innerHTML = `
-              <div class="flex items-center justify-between gap-2">
-                ${reorderControls}
-                <input
-                  type="text"
-                  value="${escapeHtml(habit.label)}"
-                  onchange="updateHabitLabel('${habit.id}', this.value)"
-                  class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1 text-xs font-bold text-white"
-                />
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] shrink-0">
-                  Time Box
-                </span>
-              </div>
-            `;
-          } else {
-            const activeDays = Array.isArray(habit.days) ? habit.days : DAYS.map((d) => d.key);
-            const isAllDays = activeDays.length === DAYS.length;
-            const isOpt = Boolean(habit.optional);
-            const isPrio = Boolean(habit.priority);
-            const dayCheckboxesHtml = DAYS.map((d) => {
-              const checked = activeDays.includes(d.key);
-              return `
-                <label class="flex flex-col items-center justify-center py-1 rounded-md border cursor-pointer select-none transition-all ${
-                  checked
-                    ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
-                    : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
-                }">
-                  <input
-                    type="checkbox"
-                    ${checked ? 'checked' : ''}
-                    onchange="toggleHabitDay('${habit.id}', '${d.key}')"
-                    class="sr-only"
-                  />
-                  <span class="text-[10px] font-extrabold">${d.short}</span>
-                </label>
-              `;
-            }).join('');
-
-            editRow.innerHTML = `
-              <div class="flex items-center gap-2">
-                ${reorderControls}
-                <input
-                  type="text"
-                  value="${escapeHtml(habit.label)}"
-                  onchange="updateHabitLabel('${habit.id}', this.value)"
-                  class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1 text-xs font-bold text-white"
-                />
-                <button
-                  type="button"
-                  onclick="deleteHabit('${habit.id}')"
-                  class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-[11px] font-bold px-2 py-1 rounded-lg transition-all shrink-0"
-                >
-                  Delete
-                </button>
-              </div>
-              <div class="grid grid-cols-7 gap-1">
-                ${dayCheckboxesHtml}
-              </div>
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                <button
-                  type="button"
-                  onclick="setHabitAllDays('${habit.id}')"
-                  class="px-2 py-0.5 rounded-md border font-semibold transition-all ${
-                    isAllDays
-                      ? 'bg-[#10b981]/15 border-[#10b981]/40 text-[#10b981]'
-                      : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af] hover:text-white'
-                  }"
-                >
-                  ${isAllDays ? 'All 7 Days Active' : 'Select All Days'}
-                </button>
-                <div class="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onclick="toggleHabitPriority('${habit.id}')"
-                    class="px-2 py-0.5 rounded-md border font-bold transition-all ${
-                      isPrio
-                        ? 'bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]'
-                        : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
-                    }"
-                  >
-                    ${isPrio ? '★ Priority' : '☆ Normal'}
-                  </button>
-                  <button
-                    type="button"
-                    onclick="toggleHabitOptional('${habit.id}')"
-                    class="px-2 py-0.5 rounded-md border font-semibold transition-all ${
-                      isOpt
-                        ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#fcd34d]'
-                        : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
-                    }"
-                  >
-                    ${isOpt ? 'Optional' : 'Required'}
-                  </button>
-                </div>
-              </div>
-            `;
-          }
-          listEl.appendChild(editRow);
+        const allHabits = appState.habits || [];
+        if (allHabits.length === 0) {
+          const emptyMsg = document.createElement('p');
+          emptyMsg.className = 'text-[11px] text-[#6b7280] text-center py-3';
+          emptyMsg.textContent = 'No habits added yet — use the form below to add your daily habits.';
+          listEl.appendChild(emptyMsg);
           return;
         }
 
-        // Inner Time Input Box (Wake Up / Bedtime)
-        if (habit.type === 'time') {
-          const timeVal = daySleep[habit.field] || '';
-          const hasTime = Boolean(timeVal);
-          const timeCard = document.createElement('div');
-          timeCard.className = `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-all ${
-            hasTime
-              ? 'bg-[#10b981]/10 border-[#10b981]/45'
-              : 'bg-[#ef4444]/10 border-[#ef4444]/40'
-          }`;
+        allHabits.forEach((h, idx) => {
+          const safeHabitId = escapeHtml(String(h.id));
+          const activeDays = Array.isArray(h.days) ? h.days : DAYS.map((d) => d.key);
+          const editCard = document.createElement('div');
+          editCard.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 space-y-2';
 
-          timeCard.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
-                hasTime ? 'bg-[#10b981] text-[#052e16]' : 'bg-[#ef4444]/20 border border-[#ef4444]/50 text-[#fca5a5]'
-              }">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
+          const dayPillsHtml = DAYS.map((d) => {
+            const on = activeDays.includes(d.key);
+            return `
+              <button
+                type="button"
+                onclick="toggleHabitDay('${safeHabitId}', '${d.key}')"
+                class="py-1 rounded-md text-[10px] font-extrabold border transition-all ${
+                  on
+                    ? 'bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]'
+                    : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
+                }"
+              >
+                ${d.short}
+              </button>
+            `;
+          }).join('');
+
+          editCard.innerHTML = `
+            <div class="flex items-center gap-1.5">
+              <div class="flex flex-col gap-0.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="moveHabitRow(${idx}, -1)"
+                  ${idx === 0 ? 'disabled' : ''}
+                  class="w-5 h-4 rounded bg-[#181b22] border border-[#2a2f3d] text-[9px] text-[#9ca3af] hover:text-white disabled:opacity-30 flex items-center justify-center"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onclick="moveHabitRow(${idx}, 1)"
+                  ${idx === allHabits.length - 1 ? 'disabled' : ''}
+                  class="w-5 h-4 rounded bg-[#181b22] border border-[#2a2f3d] text-[9px] text-[#9ca3af] hover:text-white disabled:opacity-30 flex items-center justify-center"
+                >
+                  ↓
+                </button>
+              </div>
+              <input
+                type="text"
+                value="${escapeHtml(h.label)}"
+                onchange="updateHabitLabel('${safeHabitId}', this.value)"
+                class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white"
+              />
+              <button
+                type="button"
+                onclick="toggleHabitPriority('${safeHabitId}', event)"
+                title="Toggle Priority"
+                class="px-2 py-1.5 rounded-lg text-xs font-extrabold border transition-all shrink-0 ${
+                  h.priority
+                    ? 'bg-[#ef4444]/20 border-[#ef4444]/50 text-[#fca5a5]'
+                    : 'bg-[#181b22] border-[#2a2f3d] text-[#6b7280]'
+                }"
+              >
+                ★
+              </button>
+              <button
+                type="button"
+                onclick="toggleHabitOptional('${safeHabitId}')"
+                class="px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all shrink-0 ${
+                  h.optional
+                    ? 'bg-[#3b82f6]/20 border-[#3b82f6]/50 text-[#93c5fd]'
+                    : 'bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]'
+                }"
+              >
+                ${h.optional ? 'Opt' : 'Req'}
+              </button>
+              <button
+                type="button"
+                onclick="deleteHabit('${safeHabitId}')"
+                class="px-2 py-1.5 rounded-lg bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold shrink-0"
+              >
+                ×
+              </button>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${dayPillsHtml}</div>
+          `;
+          listEl.appendChild(editCard);
+        });
+        return;
+      }
+
+      const habitsForDay = getHabitsForDay(selectedDay);
+      const dayChecks = appState.checks[selectedDay] || {};
+      const daySleep = appState.sleep[selectedDay] || {};
+
+      if (habitsForDay.length === 0) {
+        listEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-4">No habits scheduled for ${escapeHtml(dayObj.full)} — click Edit to add or sync from cloud.</p>`;
+        return;
+      }
+
+      habitsForDay.forEach((h) => {
+        const safeHabitId = escapeHtml(String(h.id));
+        const isPriority = Boolean(h.priority);
+
+        if (h.type === 'time') {
+          const field = h.field === 'bedTime' ? 'bedTime' : 'wakeTime';
+          const val = daySleep[field] || '';
+          const isFilled = Boolean(val);
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-all ${
+            isFilled
+              ? 'bg-[#10b981]/12 border-[#10b981]/45'
+              : isPriority
+              ? 'bg-[#ef4444]/15 border-[#ef4444]/65'
+              : 'bg-[#0f1115] border-[#2a2f3d]'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-extrabold ${isFilled ? 'text-[#10b981]' : 'text-white'} truncate">
+                ${escapeHtml(h.label)}
               </span>
-              <span class="text-xs font-bold ${hasTime ? 'text-white' : 'text-[#fecaca]'} truncate">${escapeHtml(habit.label)}</span>
               ${
-                !hasTime
-                  ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40 shrink-0">Log Time</span>'
+                isPriority && !isFilled
+                  ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444] text-white shrink-0">Priority</span>'
                   : ''
               }
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <input
                 type="time"
-                value="${escapeHtml(timeVal)}"
-                aria-label="${escapeHtml(habit.label)}"
-                onchange="updateSleepTime('${habit.field}', this.value)"
+                value="${escapeHtml(val)}"
+                onchange="updateSleepTime('${field}', this.value)"
                 class="bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-white"
               />
               <button
                 type="button"
-                onclick="setTimeNow('${habit.field}')"
-                class="bg-[#181b22] hover:bg-[#222630] active:scale-95 border border-[#2a2f3d] text-[#9ca3af] hover:text-white text-[10px] font-bold px-2 py-1 rounded-lg transition-all"
+                onclick="toggleHabitPriority('${safeHabitId}', event)"
+                title="${isPriority ? 'Remove Priority' : 'Mark as Priority'}"
+                class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
+                  isPriority
+                    ? 'text-[#ef4444] bg-[#ef4444]/15 hover:bg-[#ef4444]/25'
+                    : 'text-[#6b7280] hover:text-[#fca5a5] hover:bg-[#181b22]'
+                }"
               >
-                Now
+                ${isPriority ? '★' : '☆'}
               </button>
             </div>
           `;
-          listEl.appendChild(timeCard);
+          listEl.appendChild(row);
           return;
         }
 
-        // Inner Habit Checkbox Box with Priority & Incomplete Urgency Styling
-        const isChecked = Boolean(dayChecks[habit.id]);
-        const isPriority = Boolean(habit.priority);
+        const isChecked = Boolean(dayChecks[h.id]);
+        const streakInfo = getHabitStreakOrMissedStatus(h, selectedDay);
 
         const row = document.createElement('div');
         row.setAttribute('role', 'listitem');
-        row.onclick = () => toggleCheck(habit.id);
+        row.onclick = () => toggleHabit(h.id);
+        row.className = `w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border cursor-pointer select-none transition-all active:scale-[0.99] ${
+          isChecked
+            ? 'bg-[#10b981]/12 border-[#10b981]/45'
+            : isPriority
+            ? 'bg-[#ef4444]/15 border-[#ef4444]/65 hover:border-[#ef4444]'
+            : 'bg-[#0f1115] border-[#2a2f3d] hover:border-[#3b4256]'
+        }`;
 
-        let containerClasses = '';
-        if (isChecked) {
-          containerClasses = 'bg-[#10b981]/12 border-[#10b981]/45';
-        } else if (isPriority) {
-          containerClasses = 'bg-[#ef4444]/15 border-[#ef4444]/65 shadow-sm shadow-[#ef4444]/10 hover:border-[#ef4444]';
-        } else if (habit.optional) {
-          containerClasses = 'bg-[#0f1115]/60 border-dashed border-[#2a2f3d] hover:border-[#3b4256]';
-        } else {
-          containerClasses = 'bg-[#0f1115] border-[#ef4444]/35 hover:border-[#ef4444]/60';
+        let accountabilityBadge = '';
+        if (streakInfo?.status === 'streak') {
+          accountabilityBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#fcd34d] border border-[#f59e0b]/40 shrink-0">🔥 ${streakInfo.dayCount}</span>`;
+        } else if (!isChecked && streakInfo?.status === 'missed') {
+          accountabilityBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40 shrink-0">Missed y'day</span>`;
         }
-
-        row.className = `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border cursor-pointer select-none transition-all duration-150 active:scale-[0.99] ${containerClasses}`;
-
-        const priorityBadgeHtml =
-          isPriority && !isChecked
-            ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444] text-white shrink-0">Priority</span>'
-            : isPriority && isChecked
-            ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#10b981]/25 text-[#10b981] border border-[#10b981]/40 shrink-0">Priority Done</span>'
-            : '';
-
-        const optionalBadgeHtml = habit.optional
-          ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] shrink-0">${escapeHtml(
-              habit.badge || 'Optional'
-            )}</span>`
-          : '';
 
         row.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
               isChecked
                 ? 'bg-[#10b981] text-[#052e16]'
                 : isPriority
                 ? 'bg-[#ef4444]/25 border-2 border-[#ef4444]'
-                : 'bg-[#181b22] border border-[#ef4444]/50'
+                : 'bg-[#181b22] border border-[#2a2f3d]'
             }">
               ${
                 isChecked
@@ -2348,19 +3049,26 @@
                 ? 'line-through font-semibold text-[#9ca3af]'
                 : isPriority
                 ? 'font-extrabold text-white'
-                : habit.optional
-                ? 'font-semibold text-[#d1d5db]'
                 : 'font-semibold text-[#f3f4f6]'
             }">
-              ${escapeHtml(habit.label)}
+              ${escapeHtml(h.label)}
             </span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            ${priorityBadgeHtml}
-            ${optionalBadgeHtml}
+            ${accountabilityBadge}
+            ${
+              h.optional
+                ? `<span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]">${escapeHtml(h.badge || 'Optional')}</span>`
+                : ''
+            }
+            ${
+              isPriority && !isChecked
+                ? '<span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#ef4444] text-white">Priority</span>'
+                : ''
+            }
             <button
               type="button"
-              onclick="toggleHabitPriority('${habit.id}', event)"
+              onclick="toggleHabitPriority('${safeHabitId}', event)"
               title="${isPriority ? 'Remove Priority' : 'Mark as Priority'}"
               class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
                 isChecked
@@ -2374,57 +3082,15 @@
             </button>
           </div>
         `;
-
         listEl.appendChild(row);
       });
-
-      const stats = getDayCompletionStats(selectedDay);
-      const allDone = stats.completedCount === stats.totalRequired && stats.totalRequired > 0;
-      const cardEl = document.getElementById('dailyCompletionCard');
-      const labelEl = document.getElementById('progressLabel');
-      const pctEl = document.getElementById('progressPercent');
-      const barEl = document.getElementById('progressBar');
-      const prioPill = document.getElementById('priorityStatusPill');
-
-      labelEl.textContent = `${stats.completedCount} / ${stats.totalRequired} Completed`;
-      pctEl.textContent = `${stats.pct}%`;
-      barEl.style.width = `${stats.pct}%`;
-
-      if (allDone) {
-        cardEl.className = 'bg-[#181b22] border border-[#10b981]/50 rounded-2xl p-3.5 transition-colors';
-        labelEl.className =
-          'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/45';
-        pctEl.className = 'text-[#10b981] font-extrabold';
-        barEl.className = 'h-full bg-[#10b981] rounded-full transition-all duration-300';
-      } else {
-        cardEl.className = 'bg-[#181b22] border border-[#ef4444]/45 rounded-2xl p-3.5 transition-colors';
-        labelEl.className =
-          'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/45';
-        pctEl.className = 'text-[#fca5a5] font-extrabold';
-        barEl.className = 'h-full bg-gradient-to-r from-[#ef4444] to-[#f59e0b] rounded-full transition-all duration-300';
-      }
-
-      if (prioPill) {
-        if (stats.totalPriority > 0) {
-          prioPill.classList.remove('hidden');
-          if (stats.priorityRemaining > 0) {
-            prioPill.textContent = `${stats.priorityRemaining} Priority Left`;
-            prioPill.className =
-              'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#ef4444] text-white';
-          } else {
-            prioPill.textContent = 'Priorities Done';
-            prioPill.className =
-              'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/40';
-          }
-        } else {
-          prioPill.classList.add('hidden');
-        }
-      }
     }
 
+    // Render Daily To-Do's
     function renderTodos() {
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
-      document.getElementById('todoDaySubtitle').textContent = `${dayObj.full} One-Off Tasks`;
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
+      const subEl = document.getElementById('todoDaySubtitle');
+      if (subEl) subEl.textContent = `${dayObj.full} One-Off Tasks`;
 
       const todos = appState.todos[selectedDay] || [];
       const doneCount = todos.filter((t) => t.done).length;
@@ -2451,11 +3117,12 @@
       listEl.innerHTML = '';
 
       if (todos.length === 0) {
-        listEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-2">No one-off to-do's added for ${dayObj.full} yet.</p>`;
+        listEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-2">No one-off to-do's added for ${escapeHtml(dayObj.full)} yet.</p>`;
         return;
       }
 
       todos.forEach((todo) => {
+        const safeTodoId = escapeHtml(String(todo.id));
         if (isEditingTodos) {
           const editRow = document.createElement('div');
           editRow.className =
@@ -2465,12 +3132,12 @@
               type="text"
               value="${escapeHtml(todo.text)}"
               aria-label="Edit to-do task"
-              onchange="updateTodoText(${todo.id}, this.value)"
+              onchange="updateTodoText('${safeTodoId}', this.value)"
               class="flex-1 min-w-0 bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
             />
             <button
               type="button"
-              onclick="deleteTodo(${todo.id})"
+              onclick="deleteTodo('${safeTodoId}')"
               aria-label="Delete to-do"
               class="bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#fca5a5] text-xs font-bold px-2.5 py-1 rounded-lg transition-all shrink-0"
             >
@@ -2530,7 +3197,7 @@
             }
             <button
               type="button"
-              onclick="moveTodoToMasterList(${todo.id}, event)"
+              onclick="moveTodoToMasterList('${safeTodoId}', event)"
               title="Move back to Master List"
               class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-[#9ca3af] hover:text-white transition-colors"
             >
@@ -2538,7 +3205,7 @@
             </button>
             <button
               type="button"
-              onclick="toggleTodoPriority(${todo.id}, event)"
+              onclick="toggleTodoPriority('${safeTodoId}', event)"
               title="${isPriority ? 'Remove Priority' : 'Mark as Priority'}"
               class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
                 todo.done
@@ -2575,6 +3242,7 @@
       const dayObj = DAYS.find((d) => d.key === selectedDay) || { short: selectedDay };
 
       items.forEach((item) => {
+        const safeMasterId = escapeHtml(String(item.id));
         const isPriority = Boolean(item.priority);
         const card = document.createElement('div');
         card.className = `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all ${
@@ -2587,7 +3255,7 @@
           <div class="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onclick="toggleMasterTodoPriority(${item.id})"
+              onclick="toggleMasterTodoPriority('${safeMasterId}')"
               title="${isPriority ? 'Remove Priority' : 'Mark as Priority'}"
               class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${
                 isPriority
@@ -2611,14 +3279,14 @@
           <div class="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onclick="moveMasterToSelectedDay(${item.id})"
+              onclick="moveMasterToSelectedDay('${safeMasterId}')"
               class="bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/45 text-[#93c5fd] hover:text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all active:scale-95"
             >
               → ${escapeHtml(dayObj.short)}
             </button>
             <button
               type="button"
-              onclick="deleteMasterTodo(${item.id})"
+              onclick="deleteMasterTodo('${safeMasterId}')"
               aria-label="Delete master to-do"
               class="w-6 h-6 rounded-md bg-[#181b22] hover:bg-[#ef4444]/20 border border-[#2a2f3d] hover:border-[#ef4444]/40 text-[#9ca3af] hover:text-[#fca5a5] text-xs font-bold flex items-center justify-center transition-colors"
             >
@@ -2631,7 +3299,7 @@
     }
 
     function renderFinance() {
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
       const balInput = document.getElementById('bankwestBalanceInput');
       if (document.activeElement !== balInput) {
         balInput.value = Number(appState.finance.bankwestBalance).toFixed(2);
@@ -2644,12 +3312,72 @@
       document.getElementById('weeklySpendTotal').textContent = `$${totals.totalSpend.toFixed(2)}`;
       document.getElementById('weeklyOtherIncomeTotal').textContent = `$${totals.totalOtherIncome.toFixed(2)}`;
 
+      // Live Weekly Spending Budget Progress Bar & Editable Target
+      const budgetCap = Number(appState.finance.weeklyBudget) > 0 ? Number(appState.finance.weeklyBudget) : DEFAULT_WEEKLY_BUDGET;
+      const budgetInput = document.getElementById('weeklyBudgetCapInput');
+      if (budgetInput && document.activeElement !== budgetInput) {
+        budgetInput.value = Number.isInteger(budgetCap) ? String(budgetCap) : budgetCap.toFixed(2);
+      }
+      const rawPct = budgetCap > 0 ? (totals.totalSpend / budgetCap) * 100 : 0;
+      const displayPct = Math.round(rawPct);
+      const barWidthPct = Math.min(100, Math.max(0, rawPct));
+
+      const spendCard = document.getElementById('weeklySpendCard');
+      const spendTotalEl = document.getElementById('weeklySpendTotal');
+      const pctBadgeEl = document.getElementById('weeklyBudgetPctBadge');
+      const barFillEl = document.getElementById('weeklyBudgetBarFill');
+
+      if (pctBadgeEl) pctBadgeEl.textContent = `${displayPct}%`;
+      if (barFillEl) barFillEl.style.width = `${barWidthPct}%`;
+
+      if (rawPct > 100) {
+        if (spendCard) spendCard.className = 'bg-[#0f1115] border border-[#ef4444]/60 rounded-xl p-2.5 transition-colors';
+        if (spendTotalEl) spendTotalEl.className = 'text-sm font-extrabold text-[#fca5a5] mt-1 tabular-nums';
+        if (pctBadgeEl) pctBadgeEl.className = 'text-[9px] font-extrabold text-[#fca5a5] tabular-nums';
+        if (barFillEl) barFillEl.className = 'h-full bg-[#ef4444] rounded-full transition-all duration-300';
+      } else if (rawPct >= 80) {
+        if (spendCard) spendCard.className = 'bg-[#0f1115] border border-[#f59e0b]/60 rounded-xl p-2.5 transition-colors';
+        if (spendTotalEl) spendTotalEl.className = 'text-sm font-extrabold text-[#fcd34d] mt-1 tabular-nums';
+        if (pctBadgeEl) pctBadgeEl.className = 'text-[9px] font-extrabold text-[#fcd34d] tabular-nums';
+        if (barFillEl) barFillEl.className = 'h-full bg-[#f59e0b] rounded-full transition-all duration-300';
+      } else {
+        if (spendCard) spendCard.className = 'bg-[#0f1115] border border-[#2a2f3d] rounded-xl p-2.5 transition-colors';
+        if (spendTotalEl) spendTotalEl.className = 'text-sm font-extrabold text-white mt-1 tabular-nums';
+        if (pctBadgeEl) pctBadgeEl.className = 'text-[9px] font-extrabold text-[#10b981] tabular-nums';
+        if (barFillEl) barFillEl.className = 'h-full bg-[#10b981] rounded-full transition-all duration-300';
+      }
+
       const netBadge = document.getElementById('weeklyNetBadge');
       const isPositive = totals.netWeekly >= 0;
       netBadge.textContent = `${isPositive ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)} Net`;
       netBadge.className = isPositive
         ? 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
         : 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#ef4444]/15 text-[#fca5a5] border border-[#ef4444]/30';
+
+      const cardUsed = Math.max(0, Number(appState.finance.creditCardUsed) || 0);
+      const cardAvail = Math.round((CREDIT_CARD_LIMIT - cardUsed) * 100) / 100;
+      const availDisp = document.getElementById('creditCardAvailableDisplay');
+      const usedBadge = document.getElementById('creditCardUsedBadge');
+      const repBtn = document.getElementById('replenishCardBtn');
+      if (availDisp) {
+        availDisp.textContent = `${cardAvail < 0 ? '-' : ''}$${Math.abs(cardAvail).toFixed(2)}`;
+        availDisp.className =
+          cardAvail <= 0
+            ? 'text-sm font-extrabold text-[#fca5a5] tabular-nums'
+            : cardAvail <= 200
+            ? 'text-sm font-extrabold text-[#fcd34d] tabular-nums'
+            : 'text-sm font-extrabold text-[#10b981] tabular-nums';
+      }
+      if (usedBadge) {
+        usedBadge.textContent = `$${cardUsed.toFixed(2)} Used`;
+        usedBadge.className =
+          cardUsed > 0
+            ? 'text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#ef4444]/15 text-[#fca5a5] border border-[#ef4444]/35'
+            : 'text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d]';
+      }
+      if (repBtn) {
+        repBtn.disabled = cardUsed <= 0;
+      }
 
       document.getElementById('txDayHeader').textContent = `${dayObj.full} Entries`;
       const dayTxs = appState.finance.transactions[selectedDay] || [];
@@ -2662,11 +3390,12 @@
       const txListEl = document.getElementById('txList');
       txListEl.innerHTML = '';
       if (dayTxs.length === 0) {
-        txListEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-1.5">No spend or income logged for ${dayObj.full}.</p>`;
+        txListEl.innerHTML = `<p class="text-[11px] text-[#6b7280] text-center py-1.5">No spend or income logged for ${escapeHtml(dayObj.full)}.</p>`;
         return;
       }
 
       dayTxs.forEach((tx) => {
+        const safeTxId = escapeHtml(String(tx.id));
         const isInc = tx.type === 'income';
         const item = document.createElement('div');
         item.className =
@@ -2686,7 +3415,7 @@
             </span>
             <button
               type="button"
-              onclick="deleteTransaction(${tx.id})"
+              onclick="deleteTransaction('${safeTxId}')"
               aria-label="Delete entry"
               class="text-[#6b7280] hover:text-[#ef4444] text-xs font-bold px-1"
             >
@@ -2699,7 +3428,7 @@
     }
 
     function renderBody() {
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
       document.getElementById('bodyDaySubtitle').textContent = `${dayObj.full} Weigh-In & Calorie Log`;
 
       const forecast = Number(appState.body.forecastWeight) || 93.0;
@@ -2777,7 +3506,7 @@
     }
 
     function renderAll() {
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
       document.getElementById('activeDaySubtitle').textContent = `${dayObj.full}, ${dayObj.dateHint} • Week Overview`;
       renderDayTabs();
       renderHabits();
@@ -2788,7 +3517,7 @@
       renderTimeline();
     }
 
-    // Adjustable Weekly Timeline Roadmap Actions & Rendering
+    // Timeline Roadmap Actions & Rendering
     function toggleEditTimelineMode() {
       isEditingTimeline = !isEditingTimeline;
       const btn = document.getElementById('editTimelineBtn');
@@ -2815,9 +3544,9 @@
 
     function setActiveTimelineWeek(id) {
       appState.timeline.forEach((row) => {
-        row.active = row.id === id;
+        row.active = String(row.id) === String(id);
       });
-      const activeRow = appState.timeline.find((r) => r.id === id);
+      const activeRow = appState.timeline.find((r) => String(r.id) === String(id));
       if (activeRow && activeRow.targetWt) {
         const parsedWt = parseFloat(activeRow.targetWt);
         if (!isNaN(parsedWt)) {
@@ -2831,7 +3560,7 @@
     }
 
     function updateTimelineField(id, field, value) {
-      const row = appState.timeline.find((r) => r.id === id);
+      const row = appState.timeline.find((r) => String(r.id) === String(id));
       if (!row) return;
       row[field] = value;
       if (row.active && field === 'targetWt') {
@@ -2846,7 +3575,7 @@
     }
 
     function toggleTimelinePayday(id) {
-      const row = appState.timeline.find((r) => r.id === id);
+      const row = appState.timeline.find((r) => String(r.id) === String(id));
       if (!row) return;
       row.payday = !row.payday;
       saveState();
@@ -2891,7 +3620,12 @@
     }
 
     function deleteTimelineRow(id) {
-      appState.timeline = appState.timeline.filter((r) => r.id !== id);
+      if (!Array.isArray(appState.deletedTimeline)) appState.deletedTimeline = [];
+      const targetId = String(id);
+      if (!appState.deletedTimeline.includes(targetId)) {
+        appState.deletedTimeline.push(targetId);
+      }
+      appState.timeline = appState.timeline.filter((r) => String(r.id) !== targetId);
       saveState();
       renderTimeline();
       showToast('Timeline row deleted');
@@ -2935,13 +3669,20 @@
     function renderTimeline() {
       const tbody = document.getElementById('timelineBody');
       if (!tbody) return;
-      if (!Array.isArray(appState.timeline) || appState.timeline.length === 0) {
-        appState.timeline = DEFAULT_TIMELINE.map((r) => ({ ...r }));
+      if (!Array.isArray(appState.timeline)) {
+        appState.timeline = [];
       }
       updateLenaCountdown();
       tbody.innerHTML = '';
 
+      if (appState.timeline.length === 0) {
+        const cols = isEditingTimeline ? 7 : 6;
+        tbody.innerHTML = `<tr><td colspan="${cols}" class="py-4 px-3 text-center text-[11px] text-[#6b7280]">No timeline weeks loaded yet — click Edit to add or sync from cloud.</td></tr>`;
+        return;
+      }
+
       appState.timeline.forEach((row, idx) => {
+        const safeRowId = escapeHtml(String(row.id));
         const tr = document.createElement('tr');
         const isCurrent = Boolean(row.active);
         tr.className = isCurrent
@@ -2954,7 +3695,7 @@
               <input
                 type="text"
                 value="${escapeHtml(row.calWk)}"
-                onchange="updateTimelineField('${row.id}', 'calWk', this.value)"
+                onchange="updateTimelineField('${safeRowId}', 'calWk', this.value)"
                 class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-1.5 py-1 text-center text-xs font-bold text-white"
               />
             </td>
@@ -2962,7 +3703,7 @@
               <input
                 type="text"
                 value="${escapeHtml(row.weekLabel)}"
-                onchange="updateTimelineField('${row.id}', 'weekLabel', this.value)"
+                onchange="updateTimelineField('${safeRowId}', 'weekLabel', this.value)"
                 class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-white"
               />
             </td>
@@ -2971,7 +3712,7 @@
                 type="text"
                 value="${escapeHtml(row.milestone)}"
                 placeholder="Milestone..."
-                onchange="updateTimelineField('${row.id}', 'milestone', this.value)"
+                onchange="updateTimelineField('${safeRowId}', 'milestone', this.value)"
                 class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs font-semibold text-white"
               />
             </td>
@@ -2980,14 +3721,14 @@
                 type="text"
                 value="${escapeHtml(row.note)}"
                 placeholder="Notes..."
-                onchange="updateTimelineField('${row.id}', 'note', this.value)"
+                onchange="updateTimelineField('${safeRowId}', 'note', this.value)"
                 class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-xs text-[#d1d5db]"
               />
             </td>
             <td class="py-2 px-2 text-center">
               <button
                 type="button"
-                onclick="toggleTimelinePayday('${row.id}')"
+                onclick="toggleTimelinePayday('${safeRowId}')"
                 class="px-2 py-1 rounded-lg border text-xs font-bold transition-all ${
                   row.payday
                     ? 'bg-[#10b981]/20 border-[#10b981]/50 text-[#10b981]'
@@ -3002,7 +3743,7 @@
                 type="text"
                 value="${escapeHtml(row.targetWt)}"
                 placeholder="— kg"
-                onchange="updateTimelineField('${row.id}', 'targetWt', this.value)"
+                onchange="updateTimelineField('${safeRowId}', 'targetWt', this.value)"
                 class="w-full bg-[#0f1115] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg px-2 py-1 text-right text-xs font-bold text-white"
               />
             </td>
@@ -3026,7 +3767,7 @@
                 </button>
                 <button
                   type="button"
-                  onclick="deleteTimelineRow('${row.id}')"
+                  onclick="deleteTimelineRow('${safeRowId}')"
                   class="w-6 h-6 rounded bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#fca5a5] font-bold"
                 >
                   ×
@@ -3040,7 +3781,7 @@
             <td class="py-2.5 px-3 whitespace-nowrap">
               <button
                 type="button"
-                onclick="setActiveTimelineWeek('${row.id}')"
+                onclick="setActiveTimelineWeek('${safeRowId}')"
                 title="Set as current active week"
                 class="inline-flex items-center gap-1.5 font-extrabold ${
                   isCurrent ? 'text-[#60a5fa]' : 'text-white hover:text-[#60a5fa]'
@@ -3093,15 +3834,17 @@
     }
 
     function copySummary() {
-      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[5];
+      const dayObj = DAYS.find((d) => d.key === selectedDay) || DAYS[6];
       const stats = getDayCompletionStats(selectedDay);
       const countdown = getLenaCountdownInfo();
       const habitsForDay = getHabitsForDay(selectedDay);
       const dayChecks = appState.checks[selectedDay] || {};
       const daySleep = appState.sleep[selectedDay] || {};
+      const waterLitres = clampWaterLitres(appState.water?.[selectedDay] || 0).toFixed(1);
       const todos = appState.todos[selectedDay] || [];
       const dayTxs = appState.finance.transactions[selectedDay] || [];
       const totals = computeWeeklyFinanceTotals();
+      const budgetCap = Number(appState.finance.weeklyBudget) > 0 ? Number(appState.finance.weeklyBudget) : DEFAULT_WEEKLY_BUDGET;
       const dayBody = appState.body.daily[selectedDay] || {};
       const forecastWt = Number(appState.body.forecastWeight || 93.0).toFixed(1);
       const actualWt =
@@ -3113,7 +3856,7 @@
         `📋 COMMAND CENTRE — ${dayObj.full.toUpperCase()} (${dayObj.dateHint})`,
         `Countdown: ${countdown.text} (${countdown.activeWeekLabel})`,
         `Progress: ${stats.completedCount}/${stats.totalRequired} (${stats.pct}%)`,
-        `Sleep: Wake ${daySleep.wakeTime || '—'} | Bed ${daySleep.bedTime || '—'}`,
+        `Sleep: Wake ${daySleep.wakeTime || '—'} | Bed ${daySleep.bedTime || '—'} | Water: ${waterLitres} / 3.6 L`,
         ``,
         `HABITS:`,
       ];
@@ -3150,7 +3893,7 @@
       lines.push(
         ``,
         `WEEKLY CASH FLOW (Bankwest $${Number(appState.finance.bankwestBalance).toFixed(2)} @ 5.50%):`,
-        `Interest: $${totals.dailyInterest.toFixed(2)}/day ($${totals.weeklyInterest.toFixed(2)}/wk) | Wk Spend: $${totals.totalSpend.toFixed(2)} / $200 | Other Inc: $${totals.totalOtherIncome.toFixed(2)} | Net: ${totals.netWeekly >= 0 ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)}`
+        `Interest: $${totals.dailyInterest.toFixed(2)}/day ($${totals.weeklyInterest.toFixed(2)}/wk) | Wk Spend: $${totals.totalSpend.toFixed(2)} / $${budgetCap.toFixed(0)} | Other Inc: $${totals.totalOtherIncome.toFixed(2)} | Net: ${totals.netWeekly >= 0 ? '+' : '-'}$${Math.abs(totals.netWeekly).toFixed(2)}`
       );
 
       if (dayTxs.length > 0) {
@@ -3198,7 +3941,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && supabaseClient) {
+      if (document.visibilityState === 'visible' && supabaseClient && !hasLocalDirtyChanges) {
         pullFromCloud(true);
       }
     });
