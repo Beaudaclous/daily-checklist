@@ -346,7 +346,17 @@
                   8.0h Goal
                 </span>
               </div>
-              <span id="sleepDurationDisplay" class="text-xs font-extrabold text-[#9ca3af] tabular-nums">0.0 / 8.0 h</span>
+              <div class="flex items-center gap-2">
+                <span id="sleepDurationDisplay" class="text-xs font-extrabold text-[#9ca3af] tabular-nums">0.0 / 8.0 h</span>
+                <button
+                  type="button"
+                  onclick="resetSleepWindow()"
+                  title="Clear Wake & Bed times for this day"
+                  class="px-1.5 py-0.5 rounded bg-[#181b22] hover:bg-[#ef4444]/20 border border-[#2a2f3d] hover:border-[#ef4444]/40 text-[10px] font-bold text-[#9ca3af] hover:text-[#fca5a5] transition-colors"
+                >
+                  Reset
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2 mb-2">
@@ -1283,7 +1293,7 @@
       const dailyBody = {};
       DAYS.forEach((d) => {
         checks[d.key] = {};
-        sleep[d.key] = { wakeTime: '', bedTime: '' };
+        sleep[d.key] = { wakeTime: '', bedTime: '', clearedAt: 0 };
         water[d.key] = 0;
         study[d.key] = 0;
         todos[d.key] = [];
@@ -1293,6 +1303,7 @@
       return {
         schemaVersion: SCHEMA_VERSION,
         _localUpdatedAt: 0,
+        habitOrderUpdatedAt: 0,
         habits: DEFAULT_HABITS.map((h) => ({ ...h })),
         habitStreaksEnabled: true,
         sleepTrackerEnabled: true,
@@ -1355,6 +1366,7 @@
         sleep[k] = {
           wakeTime: parsed.sleep?.[k]?.wakeTime ? String(parsed.sleep[k].wakeTime) : '',
           bedTime: parsed.sleep?.[k]?.bedTime ? String(parsed.sleep[k].bedTime) : '',
+          clearedAt: Number(parsed.sleep?.[k]?.clearedAt) || 0,
         };
         const rawW = Number(parsed.water?.[k]);
         water[k] = !isNaN(rawW) && rawW > 0 ? Math.min(3.6, Math.round(rawW * 10) / 10) : 0;
@@ -1423,6 +1435,7 @@
       return {
         schemaVersion: SCHEMA_VERSION,
         _localUpdatedAt: Number(parsed._localUpdatedAt) || 0,
+        habitOrderUpdatedAt: Number(parsed.habitOrderUpdatedAt) || 0,
         habits: savedHabits,
         habitStreaksEnabled:
           parsed.habitStreaksEnabled !== undefined ? Boolean(parsed.habitStreaksEnabled) : true,
@@ -1436,7 +1449,13 @@
         water,
         study,
         todos,
-        masterTodos,
+        masterTodos: Array.isArray(parsed.masterTodos)
+          ? parsed.masterTodos.map((m) => ({
+              id: String(m.id || 'm_' + Math.random().toString(36).slice(2, 8)),
+              text: String(m.text || ''),
+              priority: Boolean(m.priority),
+            }))
+          : [],
         deletedTodos: Array.isArray(parsed.deletedTodos) ? parsed.deletedTodos.map(String) : [],
         groceries,
         lastRolloverDate: parsed.lastRolloverDate ? String(parsed.lastRolloverDate) : getLocalDateStamp(0),
@@ -1676,14 +1695,9 @@
       const hasStudy = Object.values(st.study || {}).some(
         (s) => Number(s) > 0
       );
-      const hasTx = Object.values(st.finance?.transactions || {}).some(
-        (arr) => Array.isArray(arr) && arr.length > 0
-      );
-      const hasBody = Object.values(st.body?.daily || {}).some(
-        (b) => b && (b.actualWeight !== null || b.screenshot || b.ocrText)
-      );
       const hasTimeline = Array.isArray(st.timeline) && st.timeline.length > 0;
-      return !(hasHabits || hasAnyChecks || hasAnyTodos || hasMaster || hasSleep || hasWater || hasStudy || hasTx || hasBody || hasTimeline);
+      const hasBalance = (Number(st.finance?.bankwestBalance) || 0) > 0;
+      return !hasHabits && !hasAnyChecks && !hasAnyTodos && !hasMaster && !hasSleep && !hasWater && !hasStudy && !hasTimeline && !hasBalance;
     }
 
     function mergeCommandCentreStates(localRaw, remoteRaw) {
@@ -1694,25 +1708,51 @@
       const newer = remoteTs >= localTs ? remote : local;
       const older = remoteTs >= localTs ? local : remote;
 
-      const merged = normalizeLoadedState(newer, false);
-      merged.schemaVersion = SCHEMA_VERSION;
+      const merged = getDefaultState();
       merged._localUpdatedAt = Math.max(localTs, remoteTs);
+      merged.lastRolloverDate = newer.lastRolloverDate || older.lastRolloverDate;
+      merged.body.forecastWeight =
+        newer.body?.forecastWeight !== undefined ? newer.body.forecastWeight : older.body.forecastWeight;
 
-      // 1. Merge habits by ID (respect deletedHabits tombstones)
+      // 1. Merge habits by ID (respect deletedHabits tombstones & preserve latest explicit order)
       const deletedHabitIds = new Set([
         ...(Array.isArray(older.deletedHabits) ? older.deletedHabits : []),
         ...(Array.isArray(newer.deletedHabits) ? newer.deletedHabits : []),
       ]);
       merged.deletedHabits = Array.from(deletedHabitIds).slice(-150);
 
+      const localOrderTs = Number(local.habitOrderUpdatedAt) || 0;
+      const remoteOrderTs = Number(remote.habitOrderUpdatedAt) || 0;
+      merged.habitOrderUpdatedAt = Math.max(localOrderTs, remoteOrderTs);
+
+      const orderPrimary = remoteOrderTs > localOrderTs ? remote : localOrderTs > remoteOrderTs ? local : newer;
+      const orderSecondary = orderPrimary === remote ? local : remote;
+
       const habitMap = new Map();
-      (older.habits || []).forEach((h) => {
+      (orderSecondary.habits || []).forEach((h) => {
         if (!deletedHabitIds.has(String(h.id))) habitMap.set(String(h.id), { ...h });
       });
-      (newer.habits || []).forEach((h) => {
+      (orderPrimary.habits || []).forEach((h) => {
         if (!deletedHabitIds.has(String(h.id))) habitMap.set(String(h.id), { ...h });
       });
-      merged.habits = Array.from(habitMap.values());
+
+      const orderedHabits = [];
+      const seenHabitIds = new Set();
+      (orderPrimary.habits || []).forEach((h) => {
+        const id = String(h.id);
+        if (habitMap.has(id) && !seenHabitIds.has(id)) {
+          orderedHabits.push(habitMap.get(id));
+          seenHabitIds.add(id);
+        }
+      });
+      (orderSecondary.habits || []).forEach((h) => {
+        const id = String(h.id);
+        if (habitMap.has(id) && !seenHabitIds.has(id)) {
+          orderedHabits.push(habitMap.get(id));
+          seenHabitIds.add(id);
+        }
+      });
+      merged.habits = orderedHabits;
       merged.habitStreaksEnabled =
         newer.habitStreaksEnabled !== undefined ? Boolean(newer.habitStreaksEnabled) : true;
       merged.sleepTrackerEnabled =
@@ -1809,7 +1849,7 @@
         merged.finance.transactions[k] = Array.from(txMap.values());
       });
 
-      // 4. Merge timeline rows by ID with tombstones
+      // 4. Merge timeline rows & groceries by ID with tombstones
       const deletedTlIds = new Set([
         ...(Array.isArray(older.deletedTimeline) ? older.deletedTimeline : []),
         ...(Array.isArray(newer.deletedTimeline) ? newer.deletedTimeline : []),
@@ -1825,14 +1865,39 @@
       });
       merged.timeline = Array.from(tlMap.values());
 
-      // 5. Merge daily checks, sleep, water, study, and body entries (keep non-empty values when newer is blank)
+      const groceryMap = new Map();
+      (older.groceries || []).forEach((g) => groceryMap.set(String(g.id), { ...g }));
+      (newer.groceries || []).forEach((g) => groceryMap.set(String(g.id), { ...g }));
+      merged.groceries = Array.from(groceryMap.values());
+
+      // 5. Merge daily checks, sleep, water, study, and body entries (respect deliberate sleep resets)
       DAYS.forEach((d) => {
         const k = d.key;
         merged.checks[k] = { ...(older.checks?.[k] || {}), ...(newer.checks?.[k] || {}) };
-        merged.sleep[k] = {
-          wakeTime: newer.sleep?.[k]?.wakeTime || older.sleep?.[k]?.wakeTime || '',
-          bedTime: newer.sleep?.[k]?.bedTime || older.sleep?.[k]?.bedTime || '',
-        };
+        const nSleep = newer.sleep?.[k] || {};
+        const oSleep = older.sleep?.[k] || {};
+        const nClearedAt = Number(nSleep.clearedAt) || 0;
+        const oClearedAt = Number(oSleep.clearedAt) || 0;
+        const maxClearedAt = Math.max(nClearedAt, oClearedAt);
+        if (nClearedAt > oClearedAt) {
+          merged.sleep[k] = {
+            wakeTime: nSleep.wakeTime || '',
+            bedTime: nSleep.bedTime || '',
+            clearedAt: maxClearedAt,
+          };
+        } else if (oClearedAt > nClearedAt) {
+          merged.sleep[k] = {
+            wakeTime: oSleep.wakeTime || '',
+            bedTime: oSleep.bedTime || '',
+            clearedAt: maxClearedAt,
+          };
+        } else {
+          merged.sleep[k] = {
+            wakeTime: nSleep.wakeTime || oSleep.wakeTime || '',
+            bedTime: nSleep.bedTime || oSleep.bedTime || '',
+            clearedAt: maxClearedAt,
+          };
+        }
         const nWater = Number(newer.water?.[k]) || 0;
         const oWater = Number(older.water?.[k]) || 0;
         merged.water[k] = nWater > 0 ? nWater : oWater;
@@ -2362,6 +2427,7 @@
         field: '',
         days: [...newHabitDaysSelection],
       });
+      appState.habitOrderUpdatedAt = Date.now();
       input.value = '';
       if (document.getElementById('newHabitPriority')) document.getElementById('newHabitPriority').checked = false;
       if (document.getElementById('newHabitOptional')) document.getElementById('newHabitOptional').checked = false;
@@ -2426,6 +2492,7 @@
       if (targetIdx < 0 || targetIdx >= appState.habits.length) return;
       const [moved] = appState.habits.splice(index, 1);
       appState.habits.splice(targetIdx, 0, moved);
+      appState.habitOrderUpdatedAt = Date.now();
       saveState();
       renderHabits();
     }
@@ -2447,6 +2514,7 @@
       }
       const [moved] = appState.habits.splice(fromIdx, 1);
       appState.habits.splice(toIdx, 0, moved);
+      appState.habitOrderUpdatedAt = Date.now();
       saveState();
       renderHabits();
     }
@@ -2544,7 +2612,7 @@
     }
 
     function updateSleepTime(field, value) {
-      if (!appState.sleep[selectedDay]) appState.sleep[selectedDay] = { wakeTime: '', bedTime: '' };
+      if (!appState.sleep[selectedDay]) appState.sleep[selectedDay] = { wakeTime: '', bedTime: '', clearedAt: 0 };
       appState.sleep[selectedDay][field] = value;
       saveState();
       renderDayTabs();
@@ -2557,6 +2625,19 @@
       const mm = String(now.getMinutes()).padStart(2, '0');
       updateSleepTime(field, `${hh}:${mm}`);
       showToast(`${field === 'wakeTime' ? 'Wake up' : 'Bedtime'} set to ${hh}:${mm}`);
+    }
+
+    function resetSleepWindow() {
+      if (!appState.sleep) appState.sleep = {};
+      appState.sleep[selectedDay] = {
+        wakeTime: '',
+        bedTime: '',
+        clearedAt: Date.now(),
+      };
+      saveState();
+      renderDayTabs();
+      renderHabits();
+      showToast('Sleep window reset');
     }
 
     function clampWaterLitres(val) {
