@@ -1340,7 +1340,7 @@
       const parsed = raw;
 
       const savedHabits = Array.isArray(parsed.habits)
-        ? parsed.habits.map((h) => ({
+        ? parsed.habits.map((h, idx) => ({
             id: String(h.id || 'h_' + Math.random().toString(36).slice(2, 8)),
             label: String(h.label || ''),
             priority: Boolean(h.priority),
@@ -1349,8 +1349,12 @@
             type: h.type === 'time' ? 'time' : 'check',
             field: h.field === 'bedTime' ? 'bedTime' : h.field === 'wakeTime' ? 'wakeTime' : '',
             days: Array.isArray(h.days) && h.days.length > 0 ? [...h.days] : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+            order: typeof h.order === 'number' && !isNaN(h.order) ? h.order : idx,
+            orderUpdatedAt: Number(h.orderUpdatedAt) || Number(parsed.habitOrderUpdatedAt) || 0,
           }))
         : def.habits;
+      savedHabits.sort((a, b) => (a.order - b.order));
+      savedHabits.forEach((h, i) => { h.order = i; });
 
       const checks = {};
       const sleep = {};
@@ -1729,28 +1733,35 @@
       const orderSecondary = orderPrimary === remote ? local : remote;
 
       const habitMap = new Map();
-      (orderSecondary.habits || []).forEach((h) => {
-        if (!deletedHabitIds.has(String(h.id))) habitMap.set(String(h.id), { ...h });
+      (orderSecondary.habits || []).forEach((h, idx) => {
+        if (!deletedHabitIds.has(String(h.id))) {
+          habitMap.set(String(h.id), { ...h, _secIdx: idx });
+        }
       });
-      (orderPrimary.habits || []).forEach((h) => {
-        if (!deletedHabitIds.has(String(h.id))) habitMap.set(String(h.id), { ...h });
+      (orderPrimary.habits || []).forEach((h, idx) => {
+        if (!deletedHabitIds.has(String(h.id))) {
+          const existing = habitMap.get(String(h.id));
+          habitMap.set(String(h.id), {
+            ...(existing || {}),
+            ...h,
+            _priIdx: idx,
+            order: typeof h.order === 'number' ? h.order : idx,
+            orderUpdatedAt: Math.max(Number(h.orderUpdatedAt) || 0, Number(existing?.orderUpdatedAt) || 0),
+          });
+        }
       });
 
-      const orderedHabits = [];
-      const seenHabitIds = new Set();
-      (orderPrimary.habits || []).forEach((h) => {
-        const id = String(h.id);
-        if (habitMap.has(id) && !seenHabitIds.has(id)) {
-          orderedHabits.push(habitMap.get(id));
-          seenHabitIds.add(id);
-        }
-      });
-      (orderSecondary.habits || []).forEach((h) => {
-        const id = String(h.id);
-        if (habitMap.has(id) && !seenHabitIds.has(id)) {
-          orderedHabits.push(habitMap.get(id));
-          seenHabitIds.add(id);
-        }
+      const orderedHabits = Array.from(habitMap.values()).sort((a, b) => {
+        const aHasPri = typeof a._priIdx === 'number';
+        const bHasPri = typeof b._priIdx === 'number';
+        if (aHasPri && bHasPri) return a._priIdx - b._priIdx;
+        if (aHasPri !== bHasPri) return aHasPri ? -1 : 1;
+        return (a._secIdx ?? 999) - (b._secIdx ?? 999);
+      }).map((h, i) => {
+        const clean = { ...h, order: i };
+        delete clean._priIdx;
+        delete clean._secIdx;
+        return clean;
       });
       merged.habits = orderedHabits;
       merged.habitStreaksEnabled =
@@ -1919,10 +1930,14 @@
       return merged;
     }
 
-    function scheduleCloudPush() {
+    function scheduleCloudPush(immediate = false) {
       if (!supabaseClient) return;
       clearTimeout(syncPushTimer);
       setSyncBadge('syncing', 'Syncing...');
+      if (immediate) {
+        pushToCloud();
+        return;
+      }
       syncPushTimer = setTimeout(() => {
         pushToCloud();
       }, 900);
@@ -2417,8 +2432,9 @@
       }
       const priority = Boolean(document.getElementById('newHabitPriority')?.checked);
       const optional = Boolean(document.getElementById('newHabitOptional')?.checked);
+      const nowTs = Date.now();
       appState.habits.push({
-        id: 'h_' + Date.now(),
+        id: 'h_' + nowTs,
         label,
         priority,
         optional,
@@ -2426,8 +2442,10 @@
         type: 'check',
         field: '',
         days: [...newHabitDaysSelection],
+        order: appState.habits.length,
+        orderUpdatedAt: nowTs,
       });
-      appState.habitOrderUpdatedAt = Date.now();
+      appState.habitOrderUpdatedAt = nowTs;
       input.value = '';
       if (document.getElementById('newHabitPriority')) document.getElementById('newHabitPriority').checked = false;
       if (document.getElementById('newHabitOptional')) document.getElementById('newHabitOptional').checked = false;
@@ -2492,8 +2510,14 @@
       if (targetIdx < 0 || targetIdx >= appState.habits.length) return;
       const [moved] = appState.habits.splice(index, 1);
       appState.habits.splice(targetIdx, 0, moved);
-      appState.habitOrderUpdatedAt = Date.now();
+      const nowTs = Date.now();
+      appState.habitOrderUpdatedAt = nowTs;
+      appState.habits.forEach((h, i) => {
+        h.order = i;
+        h.orderUpdatedAt = nowTs;
+      });
       saveState();
+      scheduleCloudPush(true);
       renderHabits();
     }
 
@@ -2514,8 +2538,14 @@
       }
       const [moved] = appState.habits.splice(fromIdx, 1);
       appState.habits.splice(toIdx, 0, moved);
-      appState.habitOrderUpdatedAt = Date.now();
+      const nowTs = Date.now();
+      appState.habitOrderUpdatedAt = nowTs;
+      appState.habits.forEach((h, i) => {
+        h.order = i;
+        h.orderUpdatedAt = nowTs;
+      });
       saveState();
+      scheduleCloudPush(true);
       renderHabits();
     }
 
