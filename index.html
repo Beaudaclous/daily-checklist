@@ -859,12 +859,12 @@
             <div class="flex items-center justify-between">
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-white">MyNetDiary Screenshot</span>
+                  <span class="text-xs font-bold text-white">MyNetDiary Log</span>
                   <span id="mynetdiaryStatusPill" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/40">
                     Missing
                   </span>
                 </div>
-                <p id="ocrStatusSubtitle" class="text-[10px] text-[#9ca3af] mt-0.5">Auto-reads calories, macros &amp; food items for Copy</p>
+                <p id="ocrStatusSubtitle" class="text-[10px] text-[#9ca3af] mt-0.5">Extracts meals, cals &amp; macros then auto-deletes image</p>
               </div>
               <label
                 for="mynetdiaryInput"
@@ -887,39 +887,32 @@
               <span id="ocrProgressText" class="text-[11px] font-semibold text-[#93c5fd]">Scanning MyNetDiary screenshot...</span>
             </div>
 
-            <!-- Preview Container when Screenshot is Attached -->
-            <div id="screenshotPreviewWrap" class="hidden mt-3 space-y-2.5">
-              <div class="relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
+            <!-- Extracted Text Container (Shown once scanned or when notes exist; image auto-purged after OCR) -->
+            <div id="screenshotPreviewWrap" class="hidden mt-3 space-y-2">
+              <div id="tempScanImgWrap" class="hidden relative rounded-xl overflow-hidden border border-[#2a2f3d] bg-[#181b22]">
                 <img
                   id="screenshotPreviewImg"
                   src=""
-                  alt="MyNetDiary daily summary screenshot"
-                  class="w-full max-h-56 object-contain mx-auto block"
+                  alt="Temporary MyNetDiary scan preview"
+                  class="w-full max-h-40 object-contain mx-auto block opacity-80"
                 />
-                <button
-                  type="button"
-                  onclick="removeScreenshot()"
-                  class="absolute top-2 right-2 bg-[#0f1115]/90 hover:bg-[#ef4444] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#2a2f3d] transition-colors"
-                >
-                  Remove
-                </button>
               </div>
 
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Extracted Macros / Notes</span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#9ca3af]">Extracted Meals &amp; Macros</span>
                   <button
                     type="button"
-                    onclick="rescanCurrentScreenshot()"
-                    class="text-[10px] font-bold text-[#93c5fd] hover:underline"
+                    onclick="removeScreenshot()"
+                    class="text-[10px] font-bold text-[#fca5a5] hover:underline"
                   >
-                    Re-scan OCR
+                    Clear Log
                   </button>
                 </div>
                 <textarea
                   id="ocrExtractedText"
-                  rows="3"
-                  placeholder="OCR text or manual calorie/macro notes..."
+                  rows="4"
+                  placeholder="Extracted calories, macros & meals..."
                   onchange="updateOcrText(this.value)"
                   class="w-full bg-[#181b22] border border-[#2a2f3d] focus:border-[#3b82f6] focus:outline-none rounded-lg p-2 text-xs text-[#d1d5db] placeholder-[#6b7280]"
                 ></textarea>
@@ -1446,7 +1439,8 @@
             rawB.actualWeight !== null && rawB.actualWeight !== undefined && rawB.actualWeight !== '' && !isNaN(Number(rawB.actualWeight))
               ? Number(rawB.actualWeight)
               : null,
-          screenshot: rawB.screenshot ? String(rawB.screenshot) : '',
+          // Always strip heavy base64 screenshots so cloud sync stays ~15KB instead of ~1MB
+          screenshot: '',
           ocrText: rawB.ocrText ? String(rawB.ocrText) : '',
         };
       });
@@ -1544,7 +1538,7 @@
         if (st.sleep?.[k]?.bedTime) score += 2;
         if ((Number(st.water?.[k]) || 0) > 0) score += 2;
         if (st.body?.daily?.[k]?.actualWeight !== null) score += 3;
-        if (st.body?.daily?.[k]?.screenshot) score += 4;
+        if (st.body?.daily?.[k]?.ocrText) score += 4;
       });
       if ((st.finance?.bankwestBalance || 0) > 0) score += 5;
       return score;
@@ -1973,7 +1967,7 @@
             nBody.actualWeight !== null && nBody.actualWeight !== undefined
               ? nBody.actualWeight
               : oBody.actualWeight ?? null,
-          screenshot: nBody.screenshot || oBody.screenshot || '',
+          screenshot: '',
           ocrText: nBody.ocrText || oBody.ocrText || '',
         };
       });
@@ -1995,57 +1989,93 @@
     }
 
     async function pushToCloud() {
-      if (!supabaseClient || !appState) return;
+      if (!appState) return;
+      if (!supabaseClient) initSupabaseClient();
       try {
         setSyncBadge('syncing', 'Syncing...');
+        const nowIso = new Date().toISOString();
         const payload = {
           id: SYNC_ROW_ID,
           data: appState,
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
         };
-        const { error } = await supabaseClient.from('app_sync').upsert(payload, { onConflict: 'id' });
-        if (error) {
-          console.error('[Command Centre Sync Push Error]', error);
-          const errLabel = error.code ? `Err ${error.code}` : 'Sync Err';
-          setSyncBadge('offline', errLabel);
-          const badge = document.getElementById('syncStatusBadge');
-          if (badge) badge.title = `${error.message || 'Sync error'} (code: ${error.code || 'unknown'})`;
-          return;
+        let pushErr = null;
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('app_sync').upsert(payload, { onConflict: 'id' });
+          pushErr = error;
+        }
+        if (pushErr || !supabaseClient) {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/app_sync?on_conflict=id`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_KEY,
+              'Authorization': `Bearer ${SUPABASE_KEY}`,
+              'Prefer': 'resolution=merge-duplicates,return=minimal',
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
         }
         hasLocalDirtyChanges = false;
-        lastSyncedTimestamp = payload.updated_at;
+        lastSyncedTimestamp = nowIso;
         setSyncBadge('ok', 'Live Sync');
       } catch (e) {
-        console.error('[Command Centre Sync Push Exception]', e);
-        setSyncBadge('offline', 'Offline');
+        console.error('[Command Centre Sync Push Error]', e);
+        const msg = String(e?.message || 'Offline').slice(0, 18);
+        setSyncBadge('offline', msg);
+        const badge = document.getElementById('syncStatusBadge');
+        if (badge) badge.title = String(e?.message || 'Sync push failed');
       }
     }
 
     async function pullFromCloud(silent = true, retryCount = 0) {
-      if (!supabaseClient) return;
+      if (!supabaseClient) initSupabaseClient();
       try {
         if (!silent) setSyncBadge('syncing', 'Syncing...');
-        const { data, error } = await supabaseClient
-          .from('app_sync')
-          .select('data, updated_at')
-          .eq('id', SYNC_ROW_ID)
-          .maybeSingle();
+        let rowData = null;
+        let rowUpdatedAt = '';
 
-        if (error) {
-          console.error('[Command Centre Sync Pull Error]', error);
-          const errLabel = error.code ? `Err ${error.code}` : 'Sync Err';
-          setSyncBadge('offline', errLabel);
-          const badge = document.getElementById('syncStatusBadge');
-          if (badge) badge.title = `${error.message || 'Sync error'} (code: ${error.code || 'unknown'})`;
-          if (!silent) showToast(`Sync error (${error.code || 'check'}): ${error.message || 'Blocked'}`);
-          if (retryCount < 2) {
-            setTimeout(() => pullFromCloud(true, retryCount + 1), 2500);
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient
+            .from('app_sync')
+            .select('data, updated_at')
+            .eq('id', SYNC_ROW_ID)
+            .maybeSingle();
+
+          if (!error && data) {
+            rowData = data.data;
+            rowUpdatedAt = data.updated_at || '';
+          } else if (error) {
+            throw error;
           }
-          return;
         }
 
-        if (data && data.data) {
-          const remoteState = normalizeLoadedState(data.data, false);
+        if (!rowData) {
+          const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/app_sync?select=data,updated_at&id=eq.${encodeURIComponent(SYNC_ROW_ID)}`,
+            {
+              method: 'GET',
+              headers: {
+                'apikey': SUPABASE_KEY,
+                'Authorization': `Bearer ${SUPABASE_KEY}`,
+              },
+            }
+          );
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+            rowData = rows[0].data;
+            rowUpdatedAt = rows[0].updated_at || '';
+          }
+        }
+
+        if (rowData) {
+          const remoteState = normalizeLoadedState(rowData, false);
           isApplyingRemoteUpdate = true;
           try {
             if (!hasCompletedInitialPull && isStateSubstantiallyEmpty(appState) && !isStateSubstantiallyEmpty(remoteState)) {
@@ -2059,7 +2089,7 @@
           } finally {
             isApplyingRemoteUpdate = false;
           }
-          lastSyncedTimestamp = data.updated_at || '';
+          lastSyncedTimestamp = rowUpdatedAt;
         } else if (!isStateSubstantiallyEmpty(appState)) {
           await pushToCloud();
         }
@@ -2068,8 +2098,12 @@
         setSyncBadge('ok', 'Live Sync');
         if (!silent) showToast('Synced with cloud');
       } catch (e) {
-        console.error('[Command Centre Sync Pull Exception]', e);
-        setSyncBadge('offline', 'Offline');
+        console.error('[Command Centre Sync Pull Error]', e);
+        const msg = String(e?.message || 'Offline').slice(0, 18);
+        setSyncBadge('offline', msg);
+        const badge = document.getElementById('syncStatusBadge');
+        if (badge) badge.title = String(e?.message || 'Sync pull failed');
+        if (!silent) showToast(`Sync: ${e?.message || 'Connection failed'}`);
         if (retryCount < 2) {
           setTimeout(() => pullFromCloud(true, retryCount + 1), 2500);
         }
@@ -3245,118 +3279,36 @@
       showToast('Removed from Master List');
     }
 
-    // Finance Actions
+    // Weekly Cash Flow & Credit Card Handlers
     function updateBankwestBalance(val) {
-      const parsed = parseFloat(val);
-      appState.finance.bankwestBalance = isNaN(parsed) || parsed < 0 ? 0 : Math.round(parsed * 100) / 100;
+      const num = parseFloat(val);
+      appState.finance.bankwestBalance = !isNaN(num) && num >= 0 ? Math.round(num * 100) / 100 : 0;
       saveState();
       renderFinance();
     }
 
     function updateWeeklyBudgetCap(val) {
-      const parsed = parseFloat(val);
-      appState.finance.weeklyBudget = isNaN(parsed) || parsed <= 0 ? DEFAULT_WEEKLY_BUDGET : Math.round(parsed * 100) / 100;
-      saveState();
-      renderFinance();
-      showToast(`Weekly budget cap set to $${appState.finance.weeklyBudget.toFixed(0)}`);
-    }
-
-    function setTxType(type) {
-      activeTxType = type === 'income' ? 'income' : 'spend';
-      const spendBtn = document.getElementById('txTypeSpendBtn');
-      const incBtn = document.getElementById('txTypeIncomeBtn');
-      if (activeTxType === 'spend') {
-        spendBtn.className =
-          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]';
-        incBtn.className =
-          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
-      } else {
-        spendBtn.className =
-          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
-        incBtn.className =
-          'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]';
-      }
-    }
-
-    function addTransaction() {
-      const noteEl = document.getElementById('txNoteInput');
-      const amtEl = document.getElementById('txAmountInput');
-      const note = (noteEl?.value || '').trim() || (activeTxType === 'income' ? 'Income' : 'Expense');
-      const amount = parseFloat(amtEl?.value || '');
-      if (isNaN(amount) || amount <= 0) {
-        showToast('Enter a valid dollar amount');
-        return;
-      }
-      if (!Array.isArray(appState.finance.transactions[selectedDay])) {
-        appState.finance.transactions[selectedDay] = [];
-      }
-      appState.finance.transactions[selectedDay].push({
-        id: 'tx_' + Date.now(),
-        type: activeTxType,
-        note,
-        amount: Math.round(amount * 100) / 100,
-      });
-      if (activeTxType === 'spend') {
-        const currentUsed = Number(appState.finance.creditCardUsed) || 0;
-        appState.finance.creditCardUsed = Math.round((currentUsed + amount) * 100) / 100;
-      }
-      noteEl.value = '';
-      amtEl.value = '';
-      saveState();
-      renderFinance();
-    }
-
-    function replenishCreditCardFromSavings() {
-      const used = Math.round((Number(appState.finance.creditCardUsed) || 0) * 100) / 100;
-      if (used <= 0) {
-        showToast('Credit card is already at $1,000.00');
-        return;
-      }
-      const savings = Number(appState.finance.bankwestBalance) || 0;
-      if (savings < used) {
-        showToast('Insufficient Bankwest savings to replenish');
-        return;
-      }
-      appState.finance.bankwestBalance = Math.round((savings - used) * 100) / 100;
-      appState.finance.creditCardUsed = 0;
-      saveState();
-      renderFinance();
-      showToast(`Replenished $${used.toFixed(2)} from Bankwest Savings`);
-    }
-
-    function deleteTransaction(txId) {
-      if (!Array.isArray(appState.deletedTxs)) appState.deletedTxs = [];
-      const targetId = String(txId);
-      if (!appState.deletedTxs.includes(targetId)) {
-        appState.deletedTxs.push(targetId);
-      }
-      const removedTx = (appState.finance.transactions[selectedDay] || []).find(
-        (tx) => String(tx.id) === targetId
-      );
-      if (removedTx && removedTx.type === 'spend') {
-        const currentUsed = Number(appState.finance.creditCardUsed) || 0;
-        appState.finance.creditCardUsed = Math.max(0, Math.round((currentUsed - (Number(removedTx.amount) || 0)) * 100) / 100);
-      }
-      appState.finance.transactions[selectedDay] = (appState.finance.transactions[selectedDay] || []).filter(
-        (tx) => String(tx.id) !== targetId
-      );
+      const num = parseFloat(val);
+      appState.finance.weeklyBudget = !isNaN(num) && num > 0 ? Math.round(num * 100) / 100 : DEFAULT_WEEKLY_BUDGET;
       saveState();
       renderFinance();
     }
 
     function computeWeeklyFinanceTotals() {
-      const bal = Number(appState.finance.bankwestBalance) || 0;
+      const bal = Math.max(0, Number(appState.finance?.bankwestBalance) || 0);
       const dailyInterest = (bal * BANKWEST_RATE) / 365;
       const weeklyInterest = dailyInterest * 7;
 
       let totalSpend = 0;
       let totalOtherIncome = 0;
       DAYS.forEach((d) => {
-        (appState.finance.transactions[d.key] || []).forEach((tx) => {
+        const list = appState.finance?.transactions?.[d.key] || [];
+        list.forEach((tx) => {
+          const amt = Number(tx.amount) || 0;
           if (tx.type === 'income') {
-            totalOtherIncome += Number(tx.amount) || 0;
+            totalOtherIncome += amt;
           } else {
-            totalSpend += Number(tx.amount) || 0;
+            totalSpend += amt;
           }
         });
       });
@@ -3365,20 +3317,84 @@
       return { dailyInterest, weeklyInterest, totalSpend, totalOtherIncome, netWeekly };
     }
 
-    // Body & MyNetDiary OCR Actions
-    function getLastRecordedActualWeight() {
-      const selIdx = DAYS.findIndex((d) => d.key === selectedDay);
-      // Look backward from the day prior to selectedDay first
-      for (let offset = 1; offset < DAYS.length; offset++) {
-        const idx = (selIdx - offset + DAYS.length) % DAYS.length;
-        const w = appState.body?.daily?.[DAYS[idx].key]?.actualWeight;
-        if (w !== null && w !== undefined && w !== '' && !isNaN(Number(w))) {
-          return Number(w);
+    function setTxType(type) {
+      activeTxType = type === 'income' ? 'income' : 'spend';
+      const spendBtn = document.getElementById('txTypeSpendBtn');
+      const incBtn = document.getElementById('txTypeIncomeBtn');
+      if (spendBtn && incBtn) {
+        if (activeTxType === 'spend') {
+          spendBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#ef4444]/20 border-[#ef4444]/60 text-[#fca5a5]';
+          incBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
+        } else {
+          spendBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#181b22] border-[#2a2f3d] text-[#9ca3af]';
+          incBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all bg-[#3b82f6]/20 border-[#3b82f6]/60 text-[#93c5fd]';
         }
       }
-      return null;
     }
 
+    function addTransaction() {
+      const noteInput = document.getElementById('txNoteInput');
+      const amtInput = document.getElementById('txAmountInput');
+      const note = (noteInput?.value || '').trim() || (activeTxType === 'income' ? 'Income' : 'Expense');
+      const amt = parseFloat(amtInput?.value || '');
+      if (isNaN(amt) || amt <= 0) {
+        showToast('Enter a valid dollar amount');
+        return;
+      }
+      const rounded = Math.round(amt * 100) / 100;
+      if (!Array.isArray(appState.finance.transactions[selectedDay])) {
+        appState.finance.transactions[selectedDay] = [];
+      }
+      appState.finance.transactions[selectedDay].push({
+        id: 'tx_' + Date.now(),
+        type: activeTxType,
+        note,
+        amount: rounded,
+      });
+      if (activeTxType === 'spend') {
+        appState.finance.creditCardUsed = Math.round(((Number(appState.finance.creditCardUsed) || 0) + rounded) * 100) / 100;
+      }
+      if (noteInput) noteInput.value = '';
+      if (amtInput) amtInput.value = '';
+      saveState();
+      renderFinance();
+    }
+
+    function deleteTransaction(txId) {
+      if (!Array.isArray(appState.deletedTxs)) appState.deletedTxs = [];
+      const targetId = String(txId);
+      if (!appState.deletedTxs.includes(targetId)) {
+        appState.deletedTxs.push(targetId);
+      }
+      const list = appState.finance.transactions[selectedDay] || [];
+      const idx = list.findIndex((tx) => String(tx.id) === targetId);
+      if (idx !== -1) {
+        const [removed] = list.splice(idx, 1);
+        if (removed && removed.type === 'spend') {
+          appState.finance.creditCardUsed = Math.max(
+            0,
+            Math.round(((Number(appState.finance.creditCardUsed) || 0) - (Number(removed.amount) || 0)) * 100) / 100
+          );
+        }
+      }
+      saveState();
+      renderFinance();
+      showToast('Entry deleted');
+    }
+
+    function replenishCreditCardFromSavings() {
+      const used = Math.max(0, Number(appState.finance.creditCardUsed) || 0);
+      if (used <= 0) return;
+      const sav = Math.max(0, Number(appState.finance.bankwestBalance) || 0);
+      const payAmt = Math.min(used, sav);
+      appState.finance.bankwestBalance = Math.max(0, Math.round((sav - payAmt) * 100) / 100);
+      appState.finance.creditCardUsed = Math.max(0, Math.round((used - payAmt) * 100) / 100);
+      saveState();
+      renderFinance();
+      showToast(`Replenished $${payAmt.toFixed(2)} from savings`);
+    }
+
+    // Body Weight Stepping Handlers
     function stepForecastWeight(delta) {
       const cur = Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
       appState.body.forecastWeight = Math.max(30, Math.round((cur + delta) * 10) / 10);
@@ -3386,18 +3402,37 @@
       renderBody();
     }
 
+    function getLastRecordedWeightBefore(dayKey) {
+      const selIdx = DAYS.findIndex((d) => d.key === dayKey);
+      for (let i = selIdx - 1; i >= 0; i--) {
+        const w = appState.body?.daily?.[DAYS[i].key]?.actualWeight;
+        if (w !== null && w !== undefined && !isNaN(Number(w))) {
+          return Number(w);
+        }
+      }
+      for (let i = DAYS.length - 1; i >= 0; i--) {
+        if (i === selIdx) continue;
+        const w = appState.body?.daily?.[DAYS[i].key]?.actualWeight;
+        if (w !== null && w !== undefined && !isNaN(Number(w))) {
+          return Number(w);
+        }
+      }
+      return null;
+    }
+
     function stepActualWeight(delta) {
       if (!appState.body.daily[selectedDay]) {
         appState.body.daily[selectedDay] = { actualWeight: null, screenshot: '', ocrText: '' };
       }
-      const cur = appState.body.daily[selectedDay].actualWeight;
-      if (cur !== null && cur !== undefined && !isNaN(Number(cur))) {
-        appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((Number(cur) + delta) * 10) / 10);
+      const existing = appState.body.daily[selectedDay].actualWeight;
+      let base;
+      if (existing !== null && existing !== undefined && !isNaN(Number(existing))) {
+        base = Number(existing);
       } else {
-        const lastLogged = getLastRecordedActualWeight();
-        const startWt = lastLogged !== null ? lastLogged : Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
-        appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((startWt + delta) * 10) / 10);
+        const lastLogged = getLastRecordedWeightBefore(selectedDay);
+        base = lastLogged !== null ? lastLogged : Number(appState.body.forecastWeight) || BASELINE_WEIGHT;
       }
+      appState.body.daily[selectedDay].actualWeight = Math.max(30, Math.round((base + delta) * 10) / 10);
       saveState();
       renderBody();
     }
@@ -3407,21 +3442,55 @@
       appState.body.daily[selectedDay].actualWeight = null;
       saveState();
       renderBody();
+      showToast('Actual weight cleared');
     }
 
-    function compressImageDataUrl(file, maxWidth = 900, quality = 0.72) {
+    function prepareMyNetDiaryScanCanvases(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            // Upscale narrow long screenshots to at least 1100px wide for crisp Tesseract reading
+            const targetW = Math.max(1100, Math.min(1400, img.width * 2));
+            const scale = targetW / img.width;
+            const fullW = Math.round(img.width * scale);
+            const fullH = Math.round(img.height * scale);
+
+            // Split tall scrolling screenshots into overlapping slices (top meals + middle macros/nutrients)
+            const sliceHeight = 1800;
+            const overlap = 220;
+            const slices = [];
+            let y = 0;
+            let count = 0;
+            // Capture top ~75% of scroll (Meals, Day Macros, Cals, Fat, Carbs, Protein, Sat Fat, Fibre, Sugars)
+            const maxScanY = Math.min(fullH, Math.round(fullH * 0.78));
+
+            while (y < maxScanY && count < 4) {
+              const h = Math.min(sliceHeight, maxScanY - y);
+              const canvas = document.createElement('canvas');
+              canvas.width = fullW;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              // Invert dark-mode MyNetDiary UI to black-on-white high-contrast text for accurate OCR
+              ctx.filter = 'grayscale(100%) invert(100%) contrast(155%) brightness(110%)';
+              ctx.drawImage(img, 0, y / scale, img.width, h / scale, 0, 0, fullW, h);
+              slices.push(canvas.toDataURL('image/png'));
+              y += sliceHeight - overlap;
+              count++;
+            }
+
+            // Lightweight temporary thumbnail preview while scanning
+            const thumbCanvas = document.createElement('canvas');
+            const thumbScale = Math.min(1, 480 / img.width);
+            thumbCanvas.width = Math.round(img.width * thumbScale);
+            thumbCanvas.height = Math.round(img.height * thumbScale);
+            thumbCanvas.getContext('2d').drawImage(img, 0, 0, thumbCanvas.width, thumbCanvas.height);
+
+            resolve({
+              slices,
+              thumbUrl: thumbCanvas.toDataURL('image/jpeg', 0.65),
+            });
           };
           img.onerror = reject;
           img.src = ev.target.result;
@@ -3431,47 +3500,187 @@
       });
     }
 
-    async function runOcrOnDataUrl(dataUrl, dayKey) {
-      const progWrap = document.getElementById('ocrProgressWrap');
-      const progText = document.getElementById('ocrProgressText');
-      if (!window.Tesseract) return;
-      try {
-        if (progWrap) progWrap.classList.remove('hidden');
-        if (progText) progText.textContent = 'Scanning MyNetDiary screenshot...';
-        const result = await window.Tesseract.recognize(dataUrl, 'eng');
-        const rawText = (result?.data?.text || '')
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean)
-          .join('\n');
-        if (appState.body.daily[dayKey]) {
-          appState.body.daily[dayKey].ocrText = rawText;
-          saveState();
-          if (selectedDay === dayKey) renderBody();
+    function parseMyNetDiaryOcrText(rawCombined) {
+      const lines = String(rawCombined || '')
+        .split('\n')
+        .map((l) => l.replace(/[|•·]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter((l) => l.length >= 2);
+
+      const noisePatterns = [
+        /^all meals/i,
+        /^today$/i,
+        /^complete day food log/i,
+        /^health factors/i,
+        /^my nutrients/i,
+        /^tap any nutrient/i,
+        /^day food report/i,
+        /^help my foods/i,
+        /^average food grade/i,
+        /^vitamins$/i,
+        /^minerals$/i,
+        /^omegas$/i,
+        /^fat-related$/i,
+        /^carbs-related$/i,
+      ];
+
+      const meals = [];
+      let currentMeal = null;
+      let totalCals = '';
+      let carbsStr = '';
+      let proteinStr = '';
+      let fatStr = '';
+      let fibreStr = '';
+      let sugarStr = '';
+      let satFatStr = '';
+
+      const mealHeaderRegex = /^(Breakfast|Lunch|Dinner|Snacks)\b.*?(\d{2,4})\s*(?:cals|kcal)?/i;
+      const foodRowRegex = /^(.+?,\s*\d+(?:\.\d+)?\s*(?:g|ml|serving|servings|large|medium|small|cup|cups|tbsp|tsp|slice|slices).*?)\s+(\d{2,4})$/i;
+
+      lines.forEach((line) => {
+        if (noisePatterns.some((rx) => rx.test(line))) return;
+
+        // Check Meal Headers (e.g., "Breakfast 534 cals")
+        const mealMatch = line.match(mealHeaderRegex);
+        if (mealMatch) {
+          const mealName = mealMatch[1].charAt(0).toUpperCase() + mealMatch[1].slice(1).toLowerCase();
+          currentMeal = { name: mealName, cals: mealMatch[2], items: [] };
+          meals.push(currentMeal);
+          return;
         }
-      } catch (e) {
-        showToast('OCR scan skipped — you can type notes manually');
-      } finally {
-        if (progWrap) progWrap.classList.add('hidden');
+
+        // Check Day Macros & Nutrients
+        const calsMatch = line.match(/^Cals\s+([\d,]+)\s*cals/i);
+        if (calsMatch && !totalCals) {
+          totalCals = calsMatch[1].replace(/,/g, '') + ' kcal';
+          return;
+        }
+        const carbsMatch = line.match(/(?:T\.\s*)?Carbs\s+(\d+(?:\.\d+)?g)/i);
+        if (carbsMatch && !carbsStr) {
+          carbsStr = carbsMatch[1];
+          return;
+        }
+        const protMatch = line.match(/Protein\s+(\d+(?:\.\d+)?g)/i);
+        if (protMatch && !proteinStr) {
+          proteinStr = protMatch[1];
+          return;
+        }
+        const fatMatch = line.match(/^Fat\s+(\d+(?:\.\d+)?g)/i);
+        if (fatMatch && !fatStr) {
+          fatStr = fatMatch[1];
+          return;
+        }
+        const satMatch = line.match(/Sat\s*Fat\s+(\d+(?:\.\d+)?g)/i);
+        if (satMatch && !satFatStr) {
+          satFatStr = satMatch[1];
+          return;
+        }
+        const fibMatch = line.match(/Fibre\s+(\d+(?:\.\d+)?g)/i);
+        if (fibMatch && !fibreStr) {
+          fibreStr = fibMatch[1];
+          return;
+        }
+        const sugMatch = line.match(/Sugars\s+(\d+(?:\.\d+)?g)/i);
+        if (sugMatch && !sugarStr) {
+          sugarStr = sugMatch[1];
+          return;
+        }
+
+        // Check Food Item lines under active meal
+        if (currentMeal) {
+          const foodMatch = line.match(foodRowRegex);
+          if (foodMatch) {
+            const entry = `${foodMatch[1].trim()} (${foodMatch[2]} kcal)`;
+            if (!currentMeal.items.includes(entry)) {
+              currentMeal.items.push(entry);
+            }
+          }
+        }
+      });
+
+      const out = [];
+      const summaryParts = [];
+      if (totalCals) summaryParts.push(`Total: ${totalCals}`);
+      if (proteinStr) summaryParts.push(`P: ${proteinStr}`);
+      if (carbsStr) summaryParts.push(`C: ${carbsStr}`);
+      if (fatStr) summaryParts.push(`F: ${fatStr}`);
+      if (fibreStr) summaryParts.push(`Fibre: ${fibreStr}`);
+      if (sugarStr) summaryParts.push(`Sugars: ${sugarStr}`);
+      if (satFatStr) summaryParts.push(`Sat Fat: ${satFatStr}`);
+
+      if (summaryParts.length > 0) {
+        out.push(summaryParts.join(' | '));
       }
+
+      meals.forEach((m) => {
+        if (m.items.length > 0) {
+          out.push(`${m.name} (${m.cals} kcal): ${m.items.join('; ')}`);
+        } else {
+          out.push(`${m.name}: ${m.cals} kcal`);
+        }
+      });
+
+      if (out.length > 0) {
+        return out.join('\n');
+      }
+
+      // Fallback clean lines if format varied
+      return lines.slice(0, 18).join('\n');
     }
 
     async function handleScreenshotUpload(event) {
       const file = event.target?.files?.[0];
       if (!file) return;
       const targetDay = selectedDay;
+      const progWrap = document.getElementById('ocrProgressWrap');
+      const progText = document.getElementById('ocrProgressText');
+      const tempImgWrap = document.getElementById('tempScanImgWrap');
+      const previewImg = document.getElementById('screenshotPreviewImg');
+      const previewWrap = document.getElementById('screenshotPreviewWrap');
+
       try {
-        const compressed = await compressImageDataUrl(file);
+        if (!window.Tesseract) {
+          showToast('OCR engine still loading — try again in a second');
+          return;
+        }
+        if (progWrap) progWrap.classList.remove('hidden');
+        if (progText) progText.textContent = 'Preparing & scanning MyNetDiary log...';
+
+        const { slices, thumbUrl } = await prepareMyNetDiaryScanCanvases(file);
+
+        // Temporarily show thumbnail ONLY during active OCR scan
+        if (previewImg && tempImgWrap && previewWrap) {
+          previewImg.src = thumbUrl;
+          previewWrap.classList.remove('hidden');
+          tempImgWrap.classList.remove('hidden');
+        }
+
+        let combinedText = '';
+        for (let i = 0; i < slices.length; i++) {
+          if (progText) {
+            progText.textContent = `Scanning section ${i + 1} of ${slices.length}...`;
+          }
+          const result = await window.Tesseract.recognize(slices[i], 'eng');
+          combinedText += '\n' + (result?.data?.text || '');
+        }
+
+        const formattedSummary = parseMyNetDiaryOcrText(combinedText);
+
         if (!appState.body.daily[targetDay]) {
           appState.body.daily[targetDay] = { actualWeight: null, screenshot: '', ocrText: '' };
         }
-        appState.body.daily[targetDay].screenshot = compressed;
+        // Save extracted text and auto-delete image so cloud payload stays tiny (~15KB)
+        appState.body.daily[targetDay].screenshot = '';
+        appState.body.daily[targetDay].ocrText = formattedSummary;
+
         saveState();
-        renderBody();
-        await runOcrOnDataUrl(compressed, targetDay);
+        if (selectedDay === targetDay) renderBody();
+        showToast('MyNetDiary scanned & image auto-deleted');
       } catch (e) {
-        showToast('Could not process screenshot');
+        showToast('OCR scan failed — you can type notes manually');
       } finally {
+        if (progWrap) progWrap.classList.add('hidden');
+        if (tempImgWrap) tempImgWrap.classList.add('hidden');
+        if (previewImg) previewImg.src = '';
         event.target.value = '';
       }
     }
@@ -3482,13 +3691,7 @@
       appState.body.daily[selectedDay].ocrText = '';
       saveState();
       renderBody();
-      showToast('Screenshot removed');
-    }
-
-    function rescanCurrentScreenshot() {
-      const entry = appState.body.daily[selectedDay];
-      if (!entry?.screenshot) return;
-      runOcrOnDataUrl(entry.screenshot, selectedDay);
+      showToast('MyNetDiary log cleared');
     }
 
     function updateOcrText(val) {
@@ -4192,14 +4395,17 @@
       }
 
       const previewWrap = document.getElementById('screenshotPreviewWrap');
+      const tempImgWrap = document.getElementById('tempScanImgWrap');
       const previewImg = document.getElementById('screenshotPreviewImg');
       const uploadText = document.getElementById('uploadLabelText');
       const ocrArea = document.getElementById('ocrExtractedText');
 
-      if (dayEntry.screenshot) {
-        previewImg.src = dayEntry.screenshot;
+      if (tempImgWrap) tempImgWrap.classList.add('hidden');
+      if (previewImg) previewImg.src = '';
+
+      if (dayEntry.ocrText && dayEntry.ocrText.trim().length > 0) {
         previewWrap.classList.remove('hidden');
-        uploadText.textContent = 'Replace';
+        uploadText.textContent = 'Re-upload';
         if (mynetBox) mynetBox.className = 'bg-[#0f1115] border border-[#10b981]/45 rounded-xl p-3 transition-colors';
         if (mynetPill) {
           mynetPill.textContent = 'Logged';
@@ -4210,7 +4416,6 @@
           ocrArea.value = dayEntry.ocrText || '';
         }
       } else {
-        previewImg.src = '';
         previewWrap.classList.add('hidden');
         uploadText.textContent = 'Upload';
         if (mynetBox) mynetBox.className = 'bg-[#0f1115] border border-[#ef4444]/45 rounded-xl p-3 transition-colors';
