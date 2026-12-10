@@ -2021,7 +2021,7 @@
       }
     }
 
-    async function pullFromCloud(silent = true) {
+    async function pullFromCloud(silent = true, retryCount = 0) {
       if (!supabaseClient) return;
       try {
         if (!silent) setSyncBadge('syncing', 'Syncing...');
@@ -2038,6 +2038,9 @@
           const badge = document.getElementById('syncStatusBadge');
           if (badge) badge.title = `${error.message || 'Sync error'} (code: ${error.code || 'unknown'})`;
           if (!silent) showToast(`Sync error (${error.code || 'check'}): ${error.message || 'Blocked'}`);
+          if (retryCount < 2) {
+            setTimeout(() => pullFromCloud(true, retryCount + 1), 2500);
+          }
           return;
         }
 
@@ -2067,50 +2070,9 @@
       } catch (e) {
         console.error('[Command Centre Sync Pull Exception]', e);
         setSyncBadge('offline', 'Offline');
-      }
-    }
-
-    async function pullFromCloud(silent = true) {
-      if (!supabaseClient) return;
-      try {
-        if (!silent) setSyncBadge('syncing', 'Syncing...');
-        const { data, error } = await supabaseClient
-          .from('app_sync')
-          .select('data, updated_at')
-          .eq('id', SYNC_ROW_ID)
-          .maybeSingle();
-
-        if (error) {
-          setSyncBadge('offline', 'Offline');
-          if (!silent) showToast('Could not reach cloud sync');
-          return;
+        if (retryCount < 2) {
+          setTimeout(() => pullFromCloud(true, retryCount + 1), 2500);
         }
-
-        if (data && data.data) {
-          const remoteState = normalizeLoadedState(data.data, false);
-          isApplyingRemoteUpdate = true;
-          try {
-            if (!hasCompletedInitialPull && isStateSubstantiallyEmpty(appState) && !isStateSubstantiallyEmpty(remoteState)) {
-              appState = remoteState;
-            } else {
-              appState = mergeCommandCentreStates(appState, remoteState);
-            }
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            saveSnapshotIfNeeded(appState);
-            renderAll();
-          } finally {
-            isApplyingRemoteUpdate = false;
-          }
-          lastSyncedTimestamp = data.updated_at || '';
-        } else if (!isStateSubstantiallyEmpty(appState)) {
-          await pushToCloud();
-        }
-
-        hasCompletedInitialPull = true;
-        setSyncBadge('ok', 'Live Sync');
-        if (!silent) showToast('Synced with cloud');
-      } catch (e) {
-        setSyncBadge('offline', 'Offline');
       }
     }
 
