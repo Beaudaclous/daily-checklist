@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Command Centre" />
   <title>Command Centre</title>
   <script>
-    // Self-contained PWA Manifest & Service Worker so Android Chrome & Safari allow true standalone App Install
+    // Self-contained PWA Manifest & Clean Service Worker Cleanup so mobile home-screen shortcuts never stall offline
     (function setupStandalonePWA() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f1115"/><rect x="36" y="36" width="440" height="440" rx="92" fill="#181b22" stroke="#10b981" stroke-width="18"/><path d="M156 264l68 68 136-148" fill="none" stroke="#10b981" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
@@ -40,17 +40,11 @@
       manifestLink.href = URL.createObjectURL(manifestBlob);
       document.head.appendChild(manifestLink);
 
-      if ('serviceWorker' in navigator && location.protocol === 'https:') {
-        const swCode = `
-          self.addEventListener('install', (e) => self.skipWaiting());
-          self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-          self.addEventListener('fetch', (e) => {
-            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-          });
-        `;
-        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(swBlob);
-        navigator.serviceWorker.register(swUrl).catch(() => {});
+      // Unregister any old blob: service workers that could intercept mobile network requests after restart
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister().catch(() => {}));
+        }).catch(() => {});
       }
     })();
   </script>
@@ -222,7 +216,7 @@
               </span>
               <button
                 type="button"
-                onclick="pullFromCloud(false)"
+                onclick="forceSyncNow()"
                 title="Tap to force safe merge & sync now"
                 id="syncStatusBadge"
                 class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#181b22] text-[#9ca3af] border border-[#2a2f3d] hover:border-[#3b82f6] transition-colors"
@@ -1682,8 +1676,12 @@
         subscribeRealtimeSync();
         if (!syncPollInterval) {
           syncPollInterval = setInterval(() => {
-            if (document.visibilityState === 'visible' && !hasLocalDirtyChanges) {
-              pullFromCloud(true);
+            if (document.visibilityState === 'visible') {
+              if (hasLocalDirtyChanges) {
+                pushToCloud();
+              } else {
+                pullFromCloud(true);
+              }
             }
           }, 15000);
         }
@@ -2007,13 +2005,67 @@
         };
         const { error } = await supabaseClient.from('app_sync').upsert(payload, { onConflict: 'id' });
         if (error) {
-          setSyncBadge('offline', 'Sync Retry');
+          console.error('[Command Centre Sync Push Error]', error);
+          const errLabel = error.code ? `Err ${error.code}` : 'Sync Err';
+          setSyncBadge('offline', errLabel);
+          const badge = document.getElementById('syncStatusBadge');
+          if (badge) badge.title = `${error.message || 'Sync error'} (code: ${error.code || 'unknown'})`;
           return;
         }
         hasLocalDirtyChanges = false;
         lastSyncedTimestamp = payload.updated_at;
         setSyncBadge('ok', 'Live Sync');
       } catch (e) {
+        console.error('[Command Centre Sync Push Exception]', e);
+        setSyncBadge('offline', 'Offline');
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      if (!supabaseClient) return;
+      try {
+        if (!silent) setSyncBadge('syncing', 'Syncing...');
+        const { data, error } = await supabaseClient
+          .from('app_sync')
+          .select('data, updated_at')
+          .eq('id', SYNC_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          console.error('[Command Centre Sync Pull Error]', error);
+          const errLabel = error.code ? `Err ${error.code}` : 'Sync Err';
+          setSyncBadge('offline', errLabel);
+          const badge = document.getElementById('syncStatusBadge');
+          if (badge) badge.title = `${error.message || 'Sync error'} (code: ${error.code || 'unknown'})`;
+          if (!silent) showToast(`Sync error (${error.code || 'check'}): ${error.message || 'Blocked'}`);
+          return;
+        }
+
+        if (data && data.data) {
+          const remoteState = normalizeLoadedState(data.data, false);
+          isApplyingRemoteUpdate = true;
+          try {
+            if (!hasCompletedInitialPull && isStateSubstantiallyEmpty(appState) && !isStateSubstantiallyEmpty(remoteState)) {
+              appState = remoteState;
+            } else {
+              appState = mergeCommandCentreStates(appState, remoteState);
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            saveSnapshotIfNeeded(appState);
+            renderAll();
+          } finally {
+            isApplyingRemoteUpdate = false;
+          }
+          lastSyncedTimestamp = data.updated_at || '';
+        } else if (!isStateSubstantiallyEmpty(appState)) {
+          await pushToCloud();
+        }
+
+        hasCompletedInitialPull = true;
+        setSyncBadge('ok', 'Live Sync');
+        if (!silent) showToast('Synced with cloud');
+      } catch (e) {
+        console.error('[Command Centre Sync Pull Exception]', e);
         setSyncBadge('offline', 'Offline');
       }
     }
@@ -2059,6 +2111,18 @@
         if (!silent) showToast('Synced with cloud');
       } catch (e) {
         setSyncBadge('offline', 'Offline');
+      }
+    }
+
+    async function forceSyncNow() {
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) {
+        showToast('Cloud client unavailable');
+        return;
+      }
+      await pullFromCloud(false);
+      if (hasLocalDirtyChanges) {
+        await pushToCloud();
       }
     }
 
@@ -4666,8 +4730,24 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && supabaseClient && !hasLocalDirtyChanges) {
-        pullFromCloud(true);
+      if (document.visibilityState === 'visible' && appState) {
+        forceSyncNow();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (appState) {
+        forceSyncNow();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (appState && document.visibilityState === 'visible') {
+        if (hasLocalDirtyChanges) {
+          pushToCloud();
+        } else {
+          pullFromCloud(true);
+        }
       }
     });
   </script>
